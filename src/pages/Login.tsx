@@ -1,54 +1,15 @@
-import { FormEvent, useEffect, useRef, useState } from "react"
+import { FormEvent, useState } from "react"
 import {
   ArrowRight,
   Boxes,
-  Check,
-  ChevronDown,
   CircleDollarSign,
-  Download,
   Megaphone,
   ReceiptText,
   ShieldCheck,
 } from "lucide-react"
-import { Role, User } from "../context/AppContext"
-import { SOURCE_ARCHIVE_NAME, SOURCE_ARCHIVE_URL } from "../lib/sourceArchive"
 import Button from "../components/ui/Button"
 import BrandLogo from "../components/ui/BrandLogo"
-import InlineMessage from "../components/ui/InlineMessage"
 import Input from "../components/ui/Input"
-
-const ROLE_LABELS: Record<Role, string> = {
-  admin: "Administrator",
-  finance_staff: "Finance",
-  inventory_staff: "Inventory",
-  marketing_staff: "Marketing",
-  accounting_staff: "Accounting",
-}
-
-const ROLE_CODES: Record<Role, string> = {
-  admin: "AD",
-  finance_staff: "FN",
-  inventory_staff: "IN",
-  marketing_staff: "MK",
-  accounting_staff: "AC",
-}
-
-const DEMO_PASSWORDS: Record<Role, string> = {
-  admin: "admin123",
-  finance_staff: "finance123",
-  inventory_staff: "inventory123",
-  marketing_staff: "marketing123",
-  accounting_staff: "accounting123",
-}
-
-/* Sign in with either the username or the email address. */
-function matchesLogin(user: User, value: string) {
-  const typed = value.trim().toLowerCase()
-  return (
-    (user.username ?? "").toLowerCase() === typed ||
-    (user.email ?? "").toLowerCase() === typed
-  )
-}
 
 const SYSTEM_NODES = [
   {
@@ -95,66 +56,16 @@ function OrbitMap({ compact = false }: { compact?: boolean }) {
 }
 
 interface LoginProps {
-  users: User[]
-  onLogin: (user: User) => void
+  onLogin?: (email: string, password: string) => void
 }
 
-export default function Login({ users, onLogin }: LoginProps) {
-  const [identifier, setIdentifier] = useState("")
+export default function Login({ onLogin }: LoginProps) {
+  const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
-  const [error, setError] = useState("")
-  const [demoOpen, setDemoOpen] = useState(false)
-  const demoRef = useRef<HTMLDivElement>(null)
-  const selectedUser = users.find((user) => matchesLogin(user, identifier))
-
-  useEffect(() => {
-    if (!demoOpen) return
-
-    function closeOnOutsidePointer(event: PointerEvent) {
-      if (!demoRef.current?.contains(event.target as Node)) setDemoOpen(false)
-    }
-
-    function closeOnEscape(event: KeyboardEvent) {
-      if (event.key !== "Escape") return
-      setDemoOpen(false)
-      demoRef.current
-        ?.querySelector<HTMLButtonElement>(".login-demo-trigger")
-        ?.focus()
-    }
-
-    document.addEventListener("pointerdown", closeOnOutsidePointer)
-    document.addEventListener("keydown", closeOnEscape)
-    return () => {
-      document.removeEventListener("pointerdown", closeOnOutsidePointer)
-      document.removeEventListener("keydown", closeOnEscape)
-    }
-  }, [demoOpen])
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const user = users.find((candidate) => matchesLogin(candidate, identifier))
-
-    if (!user || DEMO_PASSWORDS[user.role] !== password) {
-      setError("Email or password is incorrect.")
-      return
-    }
-
-    setError("")
-    onLogin(user)
-  }
-
-  function fillAccount(user: User) {
-    setIdentifier(user.username)
-    setPassword(DEMO_PASSWORDS[user.role])
-    setError("")
-  }
-
-  function selectDemoAccount(userId: string) {
-    const user = users.find((candidate) => candidate.id === userId)
-    if (user) {
-      fillAccount(user)
-      setDemoOpen(false)
-    }
+    onLogin?.(email.trim(), password)
   }
 
   return (
@@ -200,27 +111,6 @@ export default function Login({ users, onLogin }: LoginProps) {
         <section className="login-access flex min-h-dvh items-center p-4 md:p-8 lg:absolute lg:inset-y-0 lg:right-0 lg:w-[48%] lg:p-10">
           <OrbitMap compact />
           <div className="login-access-card mx-auto w-full max-w-107.5">
-            <a
-              href={SOURCE_ARCHIVE_URL}
-              download={SOURCE_ARCHIVE_NAME}
-              className="login-source-banner"
-            >
-              <span className="login-source-icon" aria-hidden="true">
-                <Download className="h-4 w-4" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[13px] font-semibold leading-5 text-(--text)">
-                  Download source code
-                </span>
-                <span className="block truncate text-[11px] leading-4 text-(--text-muted)">
-                  Full project · {SOURCE_ARCHIVE_NAME}
-                </span>
-              </span>
-              <span className="login-source-action" aria-hidden="true">
-                ZIP
-              </span>
-            </a>
-
             {/* Top bar — tablet only; mobile shows the logo above the form */}
             <div className="login-top hidden items-center justify-between md:mb-10 md:flex lg:hidden">
               <div className="flex items-center gap-3">
@@ -249,14 +139,13 @@ export default function Login({ users, onLogin }: LoginProps) {
               </div>
 
               <form className="flex flex-col gap-3 md:gap-4" onSubmit={submit}>
-                {error && <InlineMessage tone="danger">{error}</InlineMessage>}
                 <Input
-                  label="Username or email"
-                  type="text"
-                  value={identifier}
-                  onChange={(event) => setIdentifier(event.target.value)}
-                  autoComplete="username"
-                  placeholder="username or name@4sync.io"
+                  label="Email"
+                  type="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  autoComplete="email"
+                  placeholder="name@company.com"
                   required
                   className="login-input"
                 />
@@ -283,132 +172,8 @@ export default function Login({ users, onLogin }: LoginProps) {
               </form>
             </div>
 
-            {/* Group 3 — demo access footer */}
+            {/* Group 3 — access footer */}
             <div className="login-footer">
-              <div className="my-8 hidden items-center gap-2 md:flex">
-                <span className="h-px flex-1 bg-(--border)" />
-                <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-(--text-muted)">
-                  Demo access
-                </span>
-                <span className="h-px flex-1 bg-(--border)" />
-              </div>
-
-              <div ref={demoRef} className="login-demo relative">
-                <div className="mb-2 hidden items-end justify-between gap-2 md:flex">
-                  <p
-                    id="demo-workspace-label"
-                    className="text-xs font-semibold tracking-wide text-(--text-secondary)"
-                  >
-                    Demo workspace
-                  </p>
-                  <p
-                    id="demo-workspace-help"
-                    className="text-right text-[11px] text-(--text-muted)"
-                  >
-                    Autofills credentials
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="login-demo-trigger w-full justify-between gap-2 px-2"
-                  aria-expanded={demoOpen}
-                  aria-controls="demo-account-options"
-                  aria-labelledby="demo-workspace-label demo-workspace-value"
-                  aria-describedby="demo-workspace-help"
-                  onClick={() => setDemoOpen((open) => !open)}
-                >
-                  <span
-                    id="demo-workspace-value"
-                    className="flex min-w-0 items-center gap-2 text-left"
-                  >
-                    <span
-                      className="login-role-code login-demo-badge flex h-8 w-8 flex-none items-center justify-center rounded-md font-mono text-[10px] font-bold tracking-[0.08em]"
-                      data-role={selectedUser?.role}
-                    >
-                      {selectedUser ? ROLE_CODES[selectedUser.role] : "4S"}
-                    </span>
-                    {/* Mobile: single-line pill label */}
-                    <span className="min-w-0 truncate text-[13px] md:hidden">
-                      <span className="font-normal text-(--text-muted)">
-                        Demo role:{" "}
-                      </span>
-                      <span className="font-semibold text-(--text)">
-                        {selectedUser
-                          ? ROLE_LABELS[selectedUser.role]
-                          : "Choose a role"}
-                      </span>
-                      <span className="font-normal text-(--text-muted)">
-                        {selectedUser
-                          ? ` (${selectedUser.name})`
-                          : ` (${users.length} previews)`}
-                      </span>
-                    </span>
-                    <span className="hidden min-w-0 md:block">
-                      <span className="block truncate text-sm font-semibold">
-                        {selectedUser
-                          ? ROLE_LABELS[selectedUser.role]
-                          : "Choose a role"}
-                      </span>
-                      <span className="mt-1 block truncate text-[11px] font-normal text-(--text-muted)">
-                        {selectedUser ? selectedUser.name : "Five role previews"}
-                      </span>
-                    </span>
-                  </span>
-                  <ChevronDown
-                    aria-hidden="true"
-                    className={`h-4 w-4 flex-none text-(--text-muted) transition-transform duration-200 ${
-                      demoOpen ? "rotate-180" : ""
-                    }`}
-                  />
-                </Button>
-
-                <div
-                  id="demo-account-options"
-                  className="login-demo-popover"
-                  data-open={demoOpen}
-                  aria-hidden={!demoOpen}
-                >
-                  <div className="login-demo-options grid grid-cols-2 gap-1">
-                    {users.map((user) => {
-                      const isSelected = selectedUser?.id === user.id
-                      return (
-                        <Button
-                          key={user.id}
-                          type="button"
-                          variant="ghost"
-                          className="login-demo-option group min-w-0 justify-start p-2"
-                          aria-pressed={isSelected}
-                          tabIndex={demoOpen ? undefined : -1}
-                          onClick={() => selectDemoAccount(user.id)}
-                        >
-                          <span
-                            className="login-role-code flex h-8 w-8 flex-none items-center justify-center rounded-md font-mono text-[10px] font-bold tracking-[0.08em]"
-                            data-role={user.role}
-                          >
-                            {ROLE_CODES[user.role]}
-                          </span>
-                          <span className="min-w-0 flex-1 text-left">
-                            <span className="block truncate text-xs font-semibold text-(--text)">
-                              {ROLE_LABELS[user.role]}
-                            </span>
-                            <span className="mt-1 block truncate text-[11px] font-normal text-(--text-muted)">
-                              {user.name}
-                            </span>
-                          </span>
-                          {isSelected && (
-                            <Check
-                              aria-hidden="true"
-                              className="h-3.5 w-3.5 flex-none text-(--primary)"
-                            />
-                          )}
-                        </Button>
-                      )
-                    })}
-                  </div>
-                </div>
-              </div>
-
               <p className="mt-2.5 flex items-center justify-center gap-2 text-center text-[11px] text-(--text-muted) md:mt-6">
                 <ShieldCheck aria-hidden="true" className="h-4 w-4" />
                 Protected access · Role-based permissions

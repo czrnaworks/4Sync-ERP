@@ -10,13 +10,10 @@ import ProfileSettings from "./pages/ProfileSettings"
 import Overview from "./pages/Overview"
 import Login from "./pages/Login"
 import { ToastProvider } from "./components/ui/Toast"
-import { isMobileViewport } from "./hooks/useIsMobile"
 
 const GAP = 8
 const COLLAPSED_W = 68
 const EXPANDED_W = 216
-const AUTH_STORAGE_KEY = "4sync:auth-user:v1"
-
 function AppShell({ onSignOut }: { onSignOut: () => void }) {
   const { activePage, sidebarOpen } = useApp()
 
@@ -56,12 +53,12 @@ function AppShell({ onSignOut }: { onSignOut: () => void }) {
 
   return (
     <div
-      className="app-shell h-full overflow-hidden relative bg-[var(--bg)]"
+      className="app-shell relative h-full overflow-hidden bg-(--bg)"
       data-page={activePage.toLowerCase()}
     >
       <Sidebar onSignOut={onSignOut} />
       <div
-        className="main-offset h-full flex flex-col overflow-hidden transition-[padding-left] duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] relative z-10"
+        className="main-offset relative z-10 flex h-full flex-col overflow-hidden transition-[padding-left] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)]"
         style={{
           paddingLeft: sidebarOffset,
           paddingTop: GAP,
@@ -69,7 +66,7 @@ function AppShell({ onSignOut }: { onSignOut: () => void }) {
           paddingBottom: GAP,
         }}
       >
-        <div className="app-panel flex-1 min-h-0 flex flex-col overflow-hidden bg-[var(--panel)] border border-[var(--border)] rounded-[var(--radius)] shadow-[var(--shadow)]">
+        <div className="app-panel flex min-h-0 flex-1 flex-col overflow-hidden rounded-(--radius) border border-(--border) bg-(--panel) shadow-(--shadow)">
           <Header onSignOut={onSignOut} />
           <main
             className="app-content flex-1 overflow-y-auto overflow-x-hidden"
@@ -85,61 +82,9 @@ function AppShell({ onSignOut }: { onSignOut: () => void }) {
 }
 
 function AuthGate() {
-  const {
-    allUsers,
-    currentUser,
-    setCurrentUser,
-    setActivePage,
-    setSidebarOpen,
-  } = useApp()
-  const [authenticatedUserId, setAuthenticatedUserId] = useState<string | null>(
-    () => {
-      try {
-        return window.localStorage.getItem(AUTH_STORAGE_KEY)
-      } catch {
-        return null
-      }
-    },
-  )
-
-  const authenticatedUser = allUsers.find(
-    (user) => user.id === authenticatedUserId,
-  )
-
-  useEffect(() => {
-    if (authenticatedUser && currentUser.id !== authenticatedUser.id) {
-      setCurrentUser(authenticatedUser)
-    }
-  }, [authenticatedUser, currentUser.id, setCurrentUser])
-
-  function login(user: typeof allUsers[number]) {
-    setCurrentUser(user)
-    setActivePage(user.department ?? "Overview")
-    setSidebarOpen(!isMobileViewport())
-    try {
-      window.localStorage.setItem(AUTH_STORAGE_KEY, user.id)
-    } catch {
-      // Authentication still works for the current in-memory session.
-    }
-    setAuthenticatedUserId(user.id)
-  }
-
-  function signOut() {
-    try {
-      window.localStorage.removeItem(AUTH_STORAGE_KEY)
-    } catch {
-      // The in-memory session can still be cleared.
-    }
-    setAuthenticatedUserId(null)
-  }
-
-  if (!authenticatedUser) {
-    return <Login users={allUsers} onLogin={login} />
-  }
-
-  if (currentUser.id !== authenticatedUser.id) return null
-
-  return <AppShell onSignOut={signOut} />
+  const { currentUser, setCurrentUser } = useApp()
+  if (!currentUser) return <Login />
+  return <AppShell onSignOut={() => setCurrentUser(null)} />
 }
 
 export default function App() {

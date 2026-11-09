@@ -269,21 +269,21 @@ export default function Inventory() {
       <div
         className={`flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 p-4 rounded-[10px] rise rise-1 ${
           lowStock.length > 0
-            ? "bg-[var(--warning-bg)] border border-[color-mix(in_srgb,var(--warning)_32%,transparent)]"
-            : "bg-[var(--sidebar-hover)] border border-[var(--border)]"
+            ? "bg-(--warning-bg) border border-[color-mix(in_srgb,var(--warning)_32%,transparent)]"
+            : "bg-(--sidebar-hover) border border-(--border)"
         }`}
       >
         <div className="flex items-start gap-3 min-w-0 flex-1">
           <div
-            className={`mt-0.5 flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${
+            className={`mt-0.5 shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${
               lowStock.length > 0
-                ? "bg-[var(--warning-bg)]"
-                : "bg-[var(--sidebar-hover)]"
+                ? "bg-(--warning-bg)"
+                : "bg-(--sidebar-hover)"
             }`}
           >
             {lowStock.length > 0 ? (
               <svg
-                className="w-4 h-4 text-[var(--warning)]"
+                className="w-4 h-4 text-(--warning)"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -297,7 +297,7 @@ export default function Inventory() {
               </svg>
             ) : (
               <svg
-                className="w-4 h-4 text-[var(--text-secondary)]"
+                className="w-4 h-4 text-(--text-secondary)"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -315,17 +315,17 @@ export default function Inventory() {
             <p
               className={`text-sm font-semibold ${
                 lowStock.length > 0
-                  ? "text-[var(--warning)]"
-                  : "text-[var(--text)]"
+                  ? "text-(--warning)"
+                  : "text-(--text)"
               }`}
             >
               {lowStock.length > 0 ? "Low Stock Alert" : "Budget Request"}
             </p>
             <p
-              className={`text-xs mt-0.5 break-words ${
+              className={`text-xs mt-0.5 wrap-break-word ${
                 lowStock.length > 0
-                  ? "text-[var(--warning)]"
-                  : "text-[var(--text-secondary)]"
+                  ? "text-(--warning)"
+                  : "text-(--text-secondary)"
               }`}
             >
               {lowStock.length > 0
@@ -346,7 +346,7 @@ export default function Inventory() {
         <Button
           size="sm"
           variant={lowStock.length > 0 ? "warning" : "outline"}
-          className="ml-11 flex-shrink-0 self-start sm:ml-0 sm:self-auto"
+          className="ml-11 shrink-0 self-start sm:ml-0 sm:self-auto"
           onClick={() => setBudgetModal(true)}
         >
           {lowStock.length > 0 ? "Request Budget" : "Submit Request"}
@@ -400,10 +400,10 @@ export default function Inventory() {
       <GlassCard padding={false} className="section-rise section-1">
         <div className="card-section-header flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-[16px] font-semibold text-[var(--text)] leading-[22px]">
+            <h2 className="text-[16px] font-semibold text-(--text) leading-5.5">
               Stock Items
             </h2>
-            <p className="text-[12px] text-[var(--text-secondary)] mt-0.5">
+            <p className="text-[12px] text-(--text-secondary) mt-0.5">
               {stockItems.length} items · {lowStock.length} below threshold
             </p>
           </div>
@@ -442,7 +442,7 @@ export default function Inventory() {
                 <tr>
                   <td
                     colSpan={5}
-                    className="py-10 text-center text-[var(--text-secondary)]"
+                    className="py-10 text-center text-(--text-secondary)"
                   >
                     No stock items yet. Add an item to begin tracking inventory.
                   </td>
@@ -475,18 +475,18 @@ export default function Inventory() {
                     <td
                       data-m="value"
                       className={`text-right font-semibold ${
-                        low ? "text-[var(--warning)]" : "text-[var(--text)]"
+                        low ? "text-(--warning)" : "text-(--text)"
                       }`}
                     >
                       {item.quantity}{" "}
-                      <span className="text-[12px] font-normal text-[var(--text-muted)]">
+                      <span className="text-[12px] font-normal text-(--text-muted)">
                         {item.unit}
                       </span>
                       <span className="cell-sub d-only text-right">
                         min {item.threshold}
                       </span>
                     </td>
-                    <td className="text-right text-[var(--text-secondary)]">
+                    <td className="text-right text-(--text-secondary)">
                       {formatMoney(item.costPerUnit)}
                     </td>
                     <td className="text-right font-semibold">
@@ -524,10 +524,10 @@ export default function Inventory() {
       <GlassCard padding={false} className="section-rise section-2">
         <div className="card-section-header">
           <div>
-            <h2 className="text-[16px] font-semibold text-[var(--text)] leading-[22px]">
+            <h2 className="text-[16px] font-semibold text-(--text) leading-5.5">
               Movement Log
             </h2>
-            <p className="text-[12px] text-[var(--text-secondary)] mt-0.5">
+            <p className="text-[12px] text-(--text-secondary) mt-0.5">
               {stockLogs.length} recorded stock movements
             </p>
           </div>
@@ -548,7 +548,7 @@ export default function Inventory() {
                 <tr>
                   <td
                     colSpan={4}
-                    className="py-10 text-center text-[var(--text-secondary)]"
+                    className="py-10 text-center text-(--text-secondary)"
                   >
                     No stock movements have been recorded.
                   </td>
@@ -577,18 +577,18 @@ export default function Inventory() {
                     data-m="value"
                     className={`text-right font-semibold ${
                       log.direction === "in"
-                        ? "text-[var(--success)]"
-                        : "text-[var(--danger)]"
+                        ? "text-(--success)"
+                        : "text-(--danger)"
                     }`}
                   >
                     {log.direction === "in" ? "+" : "-"}
                     {log.qty}{" "}
-                    <span className="text-[12px] font-normal text-[var(--text-muted)]">
+                    <span className="text-[12px] font-normal text-(--text-muted)">
                       {stockItems.find((item) => item.id === log.itemId)
                         ?.unit ?? "pcs"}
                     </span>
                   </td>
-                  <td className="text-right text-[var(--text-secondary)]">
+                  <td className="text-right text-(--text-secondary)">
                     <DateText value={log.date} />
                   </td>
                 </tr>

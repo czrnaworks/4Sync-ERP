@@ -127,76 +127,8 @@ export interface RecordRedirect {
   recordId?: string
 }
 
-const USERS: User[] = [
-  {
-    id: "u1",
-    name: "Alex Rivera",
-    username: "alex.rivera",
-    email: "alex@4sync.io",
-    role: "admin",
-    department: null,
-    avatarColor: "#2563EB",
-    initials: "AR",
-  },
-  {
-    id: "u2",
-    name: "Dana Park",
-    username: "dana.park",
-    email: "dana@4sync.io",
-    role: "finance_staff",
-    department: "Finance",
-    avatarColor: "#10B981",
-    initials: "DP",
-  },
-  {
-    id: "u3",
-    name: "Jordan Lee",
-    username: "jordan.lee",
-    email: "jordan@4sync.io",
-    role: "inventory_staff",
-    department: "Inventory",
-    avatarColor: "#F59E0B",
-    initials: "JL",
-  },
-  {
-    id: "u4",
-    name: "Morgan Chen",
-    username: "morgan.chen",
-    email: "morgan@4sync.io",
-    role: "marketing_staff",
-    department: "Marketing",
-    avatarColor: "#8B5CF6",
-    initials: "MC",
-  },
-  {
-    id: "u5",
-    name: "Sam Torres",
-    username: "sam.torres",
-    email: "sam@4sync.io",
-    role: "accounting_staff",
-    department: "Accounting",
-    avatarColor: "#0EA5E9",
-    initials: "ST",
-  },
-]
-
-const SEED_TRANSACTIONS: Transaction[] = []
-
-const SEED_BUDGET_REQUESTS: BudgetRequest[] = []
-
-const SEED_STOCK: StockItem[] = []
-
-const SEED_STOCK_LOGS: StockLog[] = []
-
-const SEED_CAMPAIGNS: Campaign[] = []
-
-const SEED_LEADS: Lead[] = []
-
-const SEED_NOTIFICATIONS: Notification[] = []
-
 interface AppState {
-  currentUser: User
-  allUsers: User[]
+  currentUser: User | null
   transactions: Transaction[]
   budgetRequests: BudgetRequest[]
   stockItems: StockItem[]
@@ -212,7 +144,7 @@ interface AppState {
 }
 
 interface AppActions {
-  setCurrentUser: (user: User) => void
+  setCurrentUser: (user: User | null) => void
   setActivePage: (page: string) => void
   setSidebarOpen: (open: boolean) => void
   addTransaction: (t: Omit<Transaction, "id">) => string
@@ -243,38 +175,15 @@ interface AppActions {
   toggleTheme: () => void
   useSystemTheme: () => void
   setNotificationPreferences: (preferences: NotificationPreferences) => void
-  resetDemoData: () => void
 }
 
 const AppContext = createContext<AppState & AppActions | null>(null)
 
-const STORAGE_KEY = "4sync:prototype:v1"
 const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
   budget: true,
   stock: true,
   lead: true,
   system: false,
-}
-
-/* Bump when seed records are added so saved sessions receive them once. */
-const SEED_REVISION = 2
-
-interface PersistedState {
-  version: 1
-  seedRevision?: number
-  currentUserId: string
-  users: User[]
-  transactions: Transaction[]
-  budgetRequests: BudgetRequest[]
-  stockItems: StockItem[]
-  stockLogs: StockLog[]
-  campaigns: Campaign[]
-  leads: Lead[]
-  notifications: Notification[]
-  notificationPreferences: NotificationPreferences
-  activePage: string
-  sidebarOpen: boolean
-  themePreference: Theme | null
 }
 
 function getSystemTheme(): Theme {
@@ -284,164 +193,39 @@ function getSystemTheme(): Theme {
     : "light"
 }
 
-/* Appends seed records missing from saved data (by id), keeping edits. */
-function mergeMissing<T extends { id: string }>(saved: T[], seed: T[]): T[] {
-  const ids = new Set(saved.map((item) => item.id))
-  return [...saved, ...seed.filter((item) => !ids.has(item.id))]
-}
-
-const byNewest = (a: Notification, b: Notification) =>
-  b.date.localeCompare(a.date)
-
-function getSeedState(): PersistedState {
-  return {
-    version: 1,
-    seedRevision: SEED_REVISION,
-    currentUserId: USERS[0].id,
-    users: USERS,
-    transactions: SEED_TRANSACTIONS,
-    budgetRequests: SEED_BUDGET_REQUESTS,
-    stockItems: SEED_STOCK,
-    stockLogs: SEED_STOCK_LOGS,
-    campaigns: SEED_CAMPAIGNS,
-    leads: SEED_LEADS,
-    notifications: [...SEED_NOTIFICATIONS].sort(byNewest),
-    notificationPreferences: DEFAULT_NOTIFICATION_PREFERENCES,
-    activePage: "Finance",
-    sidebarOpen: typeof window === "undefined" || window.innerWidth > 768,
-    themePreference: null,
-  }
-}
-
-/* Sessions saved by older versions lack newer fields; fill them in so the
-   app never crashes on old browser data. */
-const DEPARTMENT_BY_NOTIFICATION_TYPE: Record<Notification["type"], Department> = {
-  budget: "Finance",
-  stock: "Inventory",
-  lead: "Marketing",
-  system: "Accounting",
-}
-
-function usernameFor(user: User, seedUsers: User[]): string {
-  const seeded = seedUsers.find((candidate) => candidate.id === user.id)
-  if (seeded) return seeded.username
-  return user.name
-    .trim()
-    .toLowerCase()
-    .replace(/\s+/g, ".")
-    .replace(/[^a-z0-9._-]/g, "")
-}
-
-function loadPersistedState(): PersistedState {
-  const seed = getSeedState()
-  if (typeof window === "undefined") return seed
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY)
-    if (!raw) return seed
-    const value = JSON.parse(raw) as Partial<PersistedState>
-    if (
-      value.version !== 1 ||
-      !Array.isArray(value.users) ||
-      !Array.isArray(value.transactions) ||
-      !Array.isArray(value.stockItems) ||
-      !Array.isArray(value.campaigns)
-    ) {
-      return seed
-    }
-    if ((value.seedRevision ?? 1) < SEED_REVISION) {
-      const listOr = <T,>(list: T[] | undefined, fallback: T[]) =>
-        Array.isArray(list) ? list : fallback
-      value.budgetRequests = mergeMissing(
-        listOr(value.budgetRequests, []),
-        seed.budgetRequests,
-      )
-      value.stockItems = mergeMissing(value.stockItems, seed.stockItems)
-      value.stockLogs = mergeMissing(
-        listOr(value.stockLogs, []),
-        seed.stockLogs,
-      )
-      value.campaigns = mergeMissing(value.campaigns, seed.campaigns)
-      value.leads = mergeMissing(listOr(value.leads, []), seed.leads)
-      value.notifications = mergeMissing(
-        listOr(value.notifications, []),
-        seed.notifications,
-      ).sort(byNewest)
-      value.seedRevision = SEED_REVISION
-    }
-    return {
-      ...seed,
-      ...value,
-      users: value.users.map((user) => ({
-        ...user,
-        username: user.username || usernameFor(user, seed.users),
-      })),
-      notifications: (Array.isArray(value.notifications)
-        ? value.notifications
-        : seed.notifications
-      ).map((n) => ({
-        ...n,
-        department: n.department ?? DEPARTMENT_BY_NOTIFICATION_TYPE[n.type],
-      })),
-      notificationPreferences: {
-        ...DEFAULT_NOTIFICATION_PREFERENCES,
-        ...value.notificationPreferences,
-      },
-      themePreference:
-        value.themePreference === "light" || value.themePreference === "dark"
-          ? value.themePreference
-          : null,
-    }
-  } catch {
-    return seed
-  }
-}
-
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [initialState] = useState(loadPersistedState)
-  const [allUsers, setAllUsers] = useState<User[]>(initialState.users)
-  const [currentUserId, setCurrentUserId] = useState(initialState.currentUserId)
-  const [transactions, setTransactions] = useState<Transaction[]>(
-    initialState.transactions,
-  )
-  const [budgetRequests, setBudgetRequests] = useState<BudgetRequest[]>(
-    initialState.budgetRequests,
-  )
-  const [stockItems, setStockItems] = useState<StockItem[]>(
-    initialState.stockItems,
-  )
-  const [stockLogs, setStockLogs] = useState<StockLog[]>(initialState.stockLogs)
-  const [campaigns, setCampaigns] = useState<Campaign[]>(initialState.campaigns)
-  const [leads, setLeads] = useState<Lead[]>(initialState.leads)
-  const [notifications, setNotifications] = useState<Notification[]>(
-    initialState.notifications,
-  )
+  const [currentUser, setCurrentUser] = useState<User | null>(null)
+  const [transactions, setTransactions] = useState<Transaction[]>([])
+  const [budgetRequests, setBudgetRequests] = useState<BudgetRequest[]>([])
+  const [stockItems, setStockItems] = useState<StockItem[]>([])
+  const [stockLogs, setStockLogs] = useState<StockLog[]>([])
+  const [campaigns, setCampaigns] = useState<Campaign[]>([])
+  const [leads, setLeads] = useState<Lead[]>([])
+  const [notifications, setNotifications] = useState<Notification[]>([])
   const [notificationPreferences, setNotificationPreferences] =
-    useState<NotificationPreferences>(initialState.notificationPreferences)
-  const [activePage, setActivePage] = useState(initialState.activePage)
-  const [sidebarOpen, setSidebarOpen] = useState(initialState.sidebarOpen)
-  const [themePreference, setThemePreference] = useState<Theme | null>(
-    initialState.themePreference,
+    useState<NotificationPreferences>(DEFAULT_NOTIFICATION_PREFERENCES)
+  const [activePage, setActivePage] = useState("Finance")
+  const [sidebarOpen, setSidebarOpen] = useState(
+    typeof window === "undefined" || window.innerWidth > 768,
   )
+  const [themePreference, setThemePreference] = useState<Theme | null>(null)
   const [systemTheme, setSystemTheme] = useState<Theme>(getSystemTheme)
-  const currentUser = useMemo(
-    () =>
-      allUsers.find((user) => user.id === currentUserId) ??
-      allUsers[0] ??
-      USERS[0],
-    [allUsers, currentUserId],
-  )
   const theme = themePreference ?? systemTheme
 
   /* Staff only see their own department's notifications; admins see all. */
   const visibleNotifications = useMemo(
-    () =>
-      currentUser.role === "admin"
+    () => {
+      if (!currentUser) return []
+      return currentUser.role === "admin"
         ? notifications
-        : notifications.filter((n) => n.department === currentUser.department),
-    [notifications, currentUser.role, currentUser.department],
+        : notifications.filter((n) => n.department === currentUser.department)
+    },
+    [notifications, currentUser],
   )
 
   useEffect(() => {
+    if (!currentUser) return
+
     const allowedPages: Record<Role, string[]> = {
       admin: [
         "Overview",
@@ -459,7 +243,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!allowedPages[currentUser.role].includes(activePage)) {
       setActivePage(currentUser.department ?? "Finance")
     }
-  }, [activePage, currentUser.department, currentUser.role])
+  }, [activePage, currentUser])
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)")
@@ -473,57 +257,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     document.documentElement.dataset.theme = theme
     document.documentElement.style.colorScheme = theme
   }, [theme])
-
-  useEffect(() => {
-    const persisted: PersistedState = {
-      version: 1,
-      seedRevision: SEED_REVISION,
-      currentUserId: currentUser.id,
-      users: allUsers,
-      transactions,
-      budgetRequests,
-      stockItems,
-      stockLogs,
-      campaigns,
-      leads,
-      notifications,
-      notificationPreferences,
-      activePage,
-      sidebarOpen,
-      themePreference,
-    }
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted))
-    } catch {
-      // Storage can be disabled or full; the in-memory prototype still works.
-    }
-  }, [
-    activePage,
-    allUsers,
-    budgetRequests,
-    campaigns,
-    currentUser.id,
-    leads,
-    notificationPreferences,
-    notifications,
-    sidebarOpen,
-    stockItems,
-    stockLogs,
-    themePreference,
-    transactions,
-  ])
-
-  const setCurrentUser = (user: User) => {
-    setAllUsers((previous) => {
-      const exists = previous.some((candidate) => candidate.id === user.id)
-      return exists
-        ? previous.map((candidate) =>
-            candidate.id === user.id ? user : candidate,
-          )
-        : [...previous, user]
-    })
-    setCurrentUserId(user.id)
-  }
 
   const uid = () => Math.random().toString(36).slice(2, 9)
 
@@ -724,36 +457,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const useSystemTheme = () => setThemePreference(null)
 
-  const resetDemoData = () => {
-    const seed = getSeedState()
-    try {
-      window.localStorage.removeItem(STORAGE_KEY)
-    } catch {
-      // Reset the in-memory state even when browser storage is unavailable.
-    }
-    setAllUsers(seed.users)
-    setCurrentUserId(seed.currentUserId)
-    setTransactions(seed.transactions)
-    setBudgetRequests(seed.budgetRequests)
-    setStockItems(seed.stockItems)
-    setStockLogs(seed.stockLogs)
-    setCampaigns(seed.campaigns)
-    setLeads(seed.leads)
-    setNotifications(seed.notifications)
-    setNotificationPreferences(seed.notificationPreferences)
-    setActivePage(seed.activePage)
-    setSidebarOpen(seed.sidebarOpen)
-    setThemePreference(seed.themePreference)
-    reversibleRef.current = {}
-    setReversible({})
-    setRedirect(null)
-  }
-
   return (
     <AppContext.Provider
       value={{
         currentUser,
-        allUsers,
         transactions,
         budgetRequests,
         stockItems,
@@ -791,7 +498,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         toggleTheme,
         useSystemTheme,
         setNotificationPreferences,
-        resetDemoData,
       }}
     >
       {children}
@@ -803,4 +509,12 @@ export function useApp() {
   const ctx = useContext(AppContext)
   if (!ctx) throw new Error("useApp must be used within AppProvider")
   return ctx
+}
+
+export function useAuthenticatedApp() {
+  const ctx = useApp()
+  if (!ctx.currentUser) {
+    throw new Error("Authenticated app content requires a signed-in user")
+  }
+  return { ...ctx, currentUser: ctx.currentUser }
 }

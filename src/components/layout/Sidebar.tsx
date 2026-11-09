@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { ChevronLeft, Settings } from "lucide-react"
-import { useApp } from "../../context/AppContext"
+import { useAuthenticatedApp } from "../../context/AppContext"
 import useIsMobile from "../../hooks/useIsMobile"
 import BrandLogo from "../ui/BrandLogo"
 import Avatar from "../ui/Avatar"
@@ -18,7 +18,7 @@ export default function Sidebar({ onSignOut }: { onSignOut: () => void }) {
     sidebarOpen,
     setSidebarOpen,
     currentUser,
-  } = useApp()
+  } = useAuthenticatedApp()
   const [showProfile, setShowProfile] = useState(false)
   const isMobile = useIsMobile()
 
@@ -54,14 +54,14 @@ export default function Sidebar({ onSignOut }: { onSignOut: () => void }) {
         }}
         className={`sidebar-transition ${
           effectiveOpen ? "sidebar-expanded" : "sidebar-collapsed"
-        } fixed flex flex-col z-40 rounded-[var(--radius)] bg-[var(--panel)] border border-[var(--border)] shadow-[var(--shadow)] ${
+        } fixed flex flex-col z-40 rounded-(--radius) bg-(--panel) border border-(--border) shadow-(--shadow) ${
           isLg && !effectiveOpen ? "cursor-pointer" : ""
         }
           overflow-hidden`}
       >
         {/* Logo row */}
         <div
-          className={`flex px-3 pt-3 pb-3 flex-shrink-0 ${
+          className={`flex px-3 pt-3 pb-3 shrink-0 ${
             effectiveOpen
               ? "min-h-14 flex-row items-center justify-between"
               : "min-h-14 items-center justify-center"
@@ -77,7 +77,7 @@ export default function Sidebar({ onSignOut }: { onSignOut: () => void }) {
               <BrandLogo className="sidebar-brand-mark h-8 w-8 max-w-none" />
             </span>
             <span
-              className="label-fade text-[15px] font-bold tracking-tight text-[var(--text)] whitespace-nowrap"
+              className="label-fade text-[15px] font-bold tracking-tight text-(--text) whitespace-nowrap"
               style={{
                 opacity: effectiveOpen ? 1 : 0,
                 maxWidth: effectiveOpen ? 120 : 0,
@@ -92,7 +92,7 @@ export default function Sidebar({ onSignOut }: { onSignOut: () => void }) {
           {isLg && effectiveOpen && (
             <button
               onClick={() => setSidebarOpen(false)}
-              className="flex-shrink-0 w-7 h-7 rounded-[8px] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--sidebar-hover)] transition-all duration-150"
+              className="shrink-0 w-7 h-7 rounded-lg flex items-center justify-center text-(--text-muted) hover:text-(--text) hover:bg-(--sidebar-hover) transition-all duration-150"
               title="Set navigation aside"
               aria-label="Set navigation aside"
             >
@@ -106,12 +106,12 @@ export default function Sidebar({ onSignOut }: { onSignOut: () => void }) {
         </div>
 
         {/* Profile */}
-        <div className="px-2.5 pb-3 flex-shrink-0">
+        <div className="px-2.5 pb-3 shrink-0">
           <button
             onClick={() => setShowProfile((v) => !v)}
             title={!effectiveOpen ? currentUser.name : undefined}
             aria-label={`Open profile for ${currentUser.name}`}
-            className={`flex items-center w-full px-2 py-2 rounded-[10px] bg-transparent border border-[var(--border)] hover:bg-[var(--sidebar-hover)] hover:border-[var(--border-strong)] transition-all duration-150 ${
+            className={`flex items-center w-full px-2 py-2 rounded-[10px] bg-transparent border border-(--border) hover:bg-(--sidebar-hover) hover:border-(--border-strong) transition-all duration-150 ${
               effectiveOpen ? "gap-2.5" : "gap-0 justify-center"
             }`}
           >
@@ -129,10 +129,10 @@ export default function Sidebar({ onSignOut }: { onSignOut: () => void }) {
                 transform: effectiveOpen ? "translateX(0)" : "translateX(-8px)",
               }}
             >
-              <span className="text-[13px] font-semibold text-[var(--text)] truncate leading-tight">
+              <span className="text-[13px] font-semibold text-(--text) truncate leading-tight">
                 {currentUser.name}
               </span>
-              <span className="text-[11px] text-[var(--text-muted)] truncate capitalize leading-tight">
+              <span className="text-[11px] text-(--text-muted) truncate capitalize leading-tight">
                 {currentUser.role.replace("_", " ")}
               </span>
             </div>
@@ -141,7 +141,7 @@ export default function Sidebar({ onSignOut }: { onSignOut: () => void }) {
 
         {/* Divider */}
         <div
-          className="mx-3 mb-2 h-px flex-shrink-0"
+          className="mx-3 mb-2 h-px shrink-0"
           style={{ background: "var(--border)" }}
         />
 
@@ -149,7 +149,7 @@ export default function Sidebar({ onSignOut }: { onSignOut: () => void }) {
         <div className="flex-1 relative min-h-0">
           <nav className="h-full flex flex-col gap-0.5 overflow-y-auto overflow-x-hidden px-2 pb-2">
             {effectiveOpen && (
-              <p className="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-[0.08em] px-3 py-1.5 mb-0.5 whitespace-nowrap">
+              <p className="text-[10px] font-semibold text-(--text-muted) uppercase tracking-[0.08em] px-3 py-1.5 mb-0.5 whitespace-nowrap">
                 Navigation
               </p>
             )}
@@ -170,22 +170,22 @@ export default function Sidebar({ onSignOut }: { onSignOut: () => void }) {
                     }
                     ${
                       active
-                        ? "bg-[var(--page-accent-nav-bg)]"
-                        : "hover:bg-[var(--sidebar-hover)]"
+                        ? "bg-(--page-accent-nav-bg)"
+                        : "hover:bg-(--sidebar-hover)"
                     }`}
                 >
                   {active && (
                     <span
-                      className={`absolute top-1/2 -translate-y-1/2 bg-[var(--page-accent)] transition-all duration-300 ${
+                      className={`absolute top-1/2 -translate-y-1/2 bg-(--page-accent) transition-all duration-300 ${
                         effectiveOpen
-                          ? "left-0 h-5 w-[3px] rounded-r-full"
+                          ? "left-0 h-5 w-0.75 rounded-r-full"
                           : "left-1 h-1.5 w-1.5 rounded-full"
                       }`}
                     />
                   )}
                   <span
-                    className={`sidebar-nav-icon pointer-events-none flex-shrink-0 w-7 h-7 flex items-center justify-center rounded-[8px] ${
-                      active ? "bg-[var(--page-accent-nav-bg)]" : ""
+                    className={`sidebar-nav-icon pointer-events-none shrink-0 w-7 h-7 flex items-center justify-center rounded-lg ${
+                      active ? "bg-(--page-accent-nav-bg)" : ""
                     }`}
                     style={{
                       color: active
@@ -217,7 +217,7 @@ export default function Sidebar({ onSignOut }: { onSignOut: () => void }) {
         </div>
 
         {/* Settings link at bottom */}
-        <div className="px-2 pb-3 flex-shrink-0">
+        <div className="px-2 pb-3 shrink-0">
           <div
             className="h-px mx-1 mb-2"
             style={{ background: "var(--border)" }}
@@ -232,12 +232,12 @@ export default function Sidebar({ onSignOut }: { onSignOut: () => void }) {
                   ? "gap-3 px-3 py-2.5"
                   : "gap-0 px-0 py-2.5 justify-center"
               }
-              hover:bg-[var(--sidebar-hover)]`}
+              hover:bg-(--sidebar-hover)`}
           >
-            <span className="sidebar-nav-icon pointer-events-none flex-shrink-0 w-7 h-7 flex items-center justify-center rounded-[8px] text-[var(--text-muted)]">
+            <span className="sidebar-nav-icon pointer-events-none shrink-0 w-7 h-7 flex items-center justify-center rounded-lg text-(--text-muted)">
               <Settings
                 aria-hidden="true"
-                className="h-[18px] w-[18px]"
+                className="h-4.5 w-4.5"
                 strokeWidth={1.8}
               />
             </span>

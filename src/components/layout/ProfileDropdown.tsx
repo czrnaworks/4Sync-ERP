@@ -1,6 +1,6 @@
 import { useEffect } from "react"
 import { createPortal } from "react-dom"
-import { useApp } from "../../context/AppContext"
+import { useAuthenticatedApp } from "../../context/AppContext"
 import Avatar from "../ui/Avatar"
 
 const ROLE_LABELS: Record<string, string> = {
@@ -22,7 +22,7 @@ export default function ProfileDropdown({
   onNavigateSettings,
   onSignOut,
 }: ProfileDropdownProps) {
-  const { currentUser } = useApp()
+  const { currentUser } = useAuthenticatedApp()
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {

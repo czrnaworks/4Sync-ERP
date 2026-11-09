@@ -506,49 +506,6 @@ body {
   box-shadow: var(--shadow-lg);
 }
 
-/* Temporary source-download banner at the top of the sign-in card. */
-.login-source-banner {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: var(--space-3);
-  padding: 10px 12px;
-  border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--border));
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--primary) 8%, var(--surface));
-  text-decoration: none;
-  transition: border-color 150ms ease, background-color 150ms ease;
-}
-
-.login-source-banner:hover {
-  border-color: color-mix(in srgb, var(--primary) 55%, var(--border));
-  background: color-mix(in srgb, var(--primary) 13%, var(--surface));
-}
-
-.login-source-icon {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  color: var(--primary);
-  background: color-mix(in srgb, var(--primary) 16%, transparent);
-}
-
-.login-source-action {
-  flex: none;
-  padding: 3px 8px;
-  border: 1px solid color-mix(in srgb, var(--primary) 40%, transparent);
-  border-radius: 999px;
-  color: var(--primary);
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-}
-
 .login-input {
   min-height: var(--space-6);
   border-color: var(--control-border);
@@ -557,102 +514,6 @@ body {
 
 .login-submit {
   min-height: var(--space-6);
-}
-
-.login-demo-trigger {
-  min-height: var(--space-6);
-  border-color: var(--control-border);
-  background: var(--control-bg);
-}
-
-.login-demo-trigger[aria-expanded="true"] {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent);
-}
-
-/* Floats as its own card so opening it never changes the login card height. */
-.login-demo-popover {
-  position: absolute;
-  z-index: 30;
-  top: calc(100% + var(--space-1));
-  right: 0;
-  left: 0;
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(calc(var(--space-1) * -1)) scale(0.98);
-  transform-origin: top center;
-  visibility: hidden;
-  transition:
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 160ms ease,
-    visibility 220ms;
-}
-
-.login-demo-popover[data-open="true"] {
-  opacity: 1;
-  pointer-events: auto;
-  transform: translateY(0) scale(1);
-  visibility: visible;
-}
-
-.login-demo-options {
-  /* Card radius outside; 6px padding nests the 8px option rows cleanly. */
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  padding: 6px;
-  background: var(--surface);
-  box-shadow: var(--shadow-lg);
-}
-
-.login-demo-option {
-  min-height: var(--space-6);
-  border: 1px solid transparent;
-  border-radius: 8px;
-}
-
-.login-demo-option:first-child {
-  grid-column: 1 / -1;
-}
-
-.login-demo-option:hover {
-  border-color: var(--border);
-  background: var(--surface-hover);
-}
-
-.login-demo-option[aria-pressed="true"] {
-  border-color: color-mix(in srgb, var(--primary) 56%, var(--border));
-  background: color-mix(in srgb, var(--primary) 10%, var(--surface));
-}
-
-.login-role-code {
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text-secondary);
-}
-
-.login-role-code[data-role="admin"] {
-  background: var(--purple-bg);
-  color: var(--purple);
-}
-
-.login-role-code[data-role="finance_staff"] {
-  background: var(--danger-bg);
-  color: var(--danger);
-}
-
-.login-role-code[data-role="inventory_staff"] {
-  background: var(--success-bg);
-  color: var(--success);
-}
-
-.login-role-code[data-role="marketing_staff"] {
-  background: var(--warning-bg);
-  color: var(--warning);
-}
-
-.login-role-code[data-role="accounting_staff"] {
-  background: var(--info-bg);
-  color: var(--info);
 }
 
 @media (max-width: 1023px) {
@@ -3026,8 +2887,7 @@ select option:disabled {
     -webkit-backdrop-filter: none;
   }
 
-  /* Central form floats directly on the grid; shares the outer inset
-     with the demo selector below it. */
+  /* Central form floats directly on the grid. */
   .login-main {
     position: relative;
     z-index: 1;
@@ -3040,32 +2900,6 @@ select option:disabled {
     height: 44px;
   }
 
-  /* Compact single-line demo selector pill */
-  .login-demo-trigger {
-    min-height: 44px;
-    height: 44px;
-    border-radius: 999px;
-    padding: 10px 14px;
-  }
-
-  .login-demo-badge {
-    width: 24px;
-    height: 24px;
-    border-radius: 999px;
-    font-size: 8px;
-  }
-
-  /* The selector sits at the bottom, so its menu opens upward. */
-  .login-demo-popover {
-    top: auto;
-    bottom: calc(100% + 8px);
-    transform: translateY(8px) scale(0.98);
-    transform-origin: bottom center;
-  }
-
-  .login-demo-popover[data-open="true"] {
-    transform: translateY(0) scale(1);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

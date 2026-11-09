@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react"
 import { ChevronRight } from "lucide-react"
-import { useApp, Notification } from "../../context/AppContext"
+import { useAuthenticatedApp, Notification } from "../../context/AppContext"
 import { resolveNotificationTarget } from "../../lib/notificationTarget"
 import useRecordNavigation from "../../hooks/useRecordNavigation"
 import DateText from "../ui/DateText"
@@ -42,7 +42,7 @@ export default function NotificationPanel({
     campaigns,
     budgetRequests,
     leads,
-  } = useApp()
+  } = useAuthenticatedApp()
   const panelRef = useRef<HTMLDivElement>(null)
   const openRecord = useRecordNavigation()
   const unread = notifications.filter((n) => !n.read).length

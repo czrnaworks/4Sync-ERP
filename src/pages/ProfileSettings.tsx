@@ -1,11 +1,10 @@
 import { ChangeEvent, useEffect, useRef, useState } from "react"
 import { ImagePlus, Trash2 } from "lucide-react"
-import { useApp } from "../context/AppContext"
+import { useAuthenticatedApp } from "../context/AppContext"
 import GlassCard from "../components/ui/GlassCard"
 import Button from "../components/ui/Button"
 import Input from "../components/ui/Input"
 import Badge from "../components/ui/Badge"
-import Modal from "../components/ui/Modal"
 import InlineMessage from "../components/ui/InlineMessage"
 import Avatar from "../components/ui/Avatar"
 
@@ -20,8 +19,7 @@ const ROLE_LABELS: Record<string, string> = {
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 const AVATAR_SIZE = 256
 
-/* Center-crops and compresses an image to a small square JPEG so it fits
-   comfortably in the prototype's localStorage persistence. */
+/* Center-crops and compresses an image to a small square JPEG for profile storage. */
 function toAvatarDataUrl(file: File) {
   return new Promise<string>((resolve, reject) => {
     const url = URL.createObjectURL(file)
@@ -76,8 +74,7 @@ export default function ProfileSettings() {
     setCurrentUser,
     notificationPreferences,
     setNotificationPreferences,
-    resetDemoData,
-  } = useApp()
+  } = useAuthenticatedApp()
   const [name, setName] = useState(currentUser.name)
   const [email, setEmail] = useState(currentUser.email)
   const [avatarUrl, setAvatarUrl] = useState(currentUser.avatarUrl)
@@ -85,7 +82,6 @@ export default function ProfileSettings() {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [saved, setSaved] = useState(false)
   const [errors, setErrors] = useState({ name: "", email: "" })
-  const [showReset, setShowReset] = useState(false)
 
   useEffect(() => {
     setName(currentUser.name)
@@ -431,44 +427,6 @@ export default function ProfileSettings() {
           </InlineMessage>
         </div>
       </GlassCard>
-
-      <GlassCard className="section-rise section-4">
-        <h2 className="mb-2 text-base font-semibold text-(--text) leading-5.5">
-          Prototype Data
-        </h2>
-        <p className="mb-4 text-xs text-(--text-secondary)">
-          Your demo records and preferences are stored only in this browser.
-        </p>
-        <Button variant="danger" size="sm" onClick={() => setShowReset(true)}>
-          Reset demo data
-        </Button>
-      </GlassCard>
-
-      <Modal
-        open={showReset}
-        onClose={() => setShowReset(false)}
-        title="Reset demo data"
-      >
-        <p className="mb-5 text-sm text-(--text-secondary)">
-          This restores all transactions, inventory, campaigns, leads,
-          notifications, profile details, and preferences to their original demo
-          values.
-        </p>
-        <div className="modal-actions">
-          <Button variant="outline" onClick={() => setShowReset(false)}>
-            Cancel
-          </Button>
-          <Button
-            variant="danger"
-            onClick={() => {
-              resetDemoData()
-              setShowReset(false)
-            }}
-          >
-            Reset data
-          </Button>
-        </div>
-      </Modal>
     </div>
   )
 }

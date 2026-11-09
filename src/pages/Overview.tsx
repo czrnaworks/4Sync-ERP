@@ -132,7 +132,7 @@ const ChartTooltip = ({ active, payload, label }: any) => {
   if (!active || !payload?.length) return null
   return (
     <div className="chart-tooltip text-xs">
-      <p className="mb-1 font-semibold text-[var(--text)]">{label}</p>
+      <p className="mb-1 font-semibold text-(--text)">{label}</p>
       {payload.map((p: any) => {
         const color = CHART_COLORS[p.dataKey] ?? "var(--primary)"
         return (
@@ -140,7 +140,7 @@ const ChartTooltip = ({ active, payload, label }: any) => {
             key={p.name}
             className="flex items-center justify-between gap-4 py-1"
           >
-            <span className="flex items-center gap-2 text-[var(--text-secondary)]">
+            <span className="flex items-center gap-2 text-(--text-secondary)">
               <span
                 className="h-2 w-2 rounded-full"
                 style={{ background: color }}
@@ -302,7 +302,7 @@ export default function Overview() {
       sub: `${r.fromDept} · awaiting Finance approval`,
       dot: "bg-[var(--warning)]",
       target: { page: "Finance", section: "finance-budgets", recordId: r.id } as NotificationTarget,
-      meta: <span className="feed-meta text-[var(--text)]">{fmt(r.amount)}</span>,
+      meta: <span className="feed-meta text-(--text)">{fmt(r.amount)}</span>,
     })),
     ...lowStock.map((s) => ({
       key: "stock-" + s.id,
@@ -403,7 +403,7 @@ export default function Overview() {
                 {kpi.label}
               </p>
               {/* Metric value */}
-              <p className="kpi-value text-[26px] font-semibold leading-[30px] tracking-[-0.025em] text-[var(--text)]">
+              <p className="kpi-value text-[26px] font-semibold leading-7.5 tracking-[-0.025em] text-(--text)">
                 {kpi.value}
               </p>
             </div>
@@ -428,7 +428,7 @@ export default function Overview() {
           {/* Header */}
           <div className="chart-card-header card-section-header flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
-              <h2 className="text-[18px] font-semibold text-[var(--text)] leading-tight">
+              <h2 className="text-[18px] font-semibold text-(--text) leading-tight">
                 Financial Overview
               </h2>
               <p
@@ -631,7 +631,7 @@ export default function Overview() {
           <div
             className="card-section-header"
           >
-            <h2 className="text-[16px] font-semibold text-[var(--text)]">
+            <h2 className="text-[16px] font-semibold text-(--text)">
               Requires Attention
             </h2>
           </div>
@@ -675,15 +675,15 @@ export default function Overview() {
           radius={14}
         >
           <div
-            className="card-section-header flex flex-shrink-0 flex-wrap items-center justify-between gap-2"
+            className="card-section-header flex shrink-0 flex-wrap items-center justify-between gap-2"
           >
-            <h2 className="text-[16px] font-semibold text-[var(--text)]">
+            <h2 className="text-[16px] font-semibold text-(--text)">
               Recent Transactions
             </h2>
             <button
               type="button"
               onClick={() => setActivePage("Finance")}
-              className="text-link relative z-[2] inline-flex h-8 cursor-pointer items-center gap-1 text-[12px] font-semibold"
+              className="text-link relative z-2 inline-flex h-8 cursor-pointer items-center gap-1 text-[12px] font-semibold"
             >
               View all
               <ChevronRight aria-hidden="true" className="h-4 w-4" />
@@ -705,7 +705,7 @@ export default function Overview() {
                   <tr>
                     <td
                       colSpan={4}
-                      className="text-center text-[var(--text-secondary)]"
+                      className="text-center text-(--text-secondary)"
                     >
                       No recent transactions to display.
                     </td>
@@ -713,7 +713,7 @@ export default function Overview() {
                 )}
                 {recentTx.map((tx) => (
                   <tr key={tx.id} className="tr-hover">
-                    <td data-m="main" className="min-w-[14rem]">
+                    <td data-m="main" className="min-w-56">
                       <span className="cell-title clamp-title">
                         {tx.description}
                       </span>
@@ -732,8 +732,8 @@ export default function Overview() {
                       data-m="value"
                       className={`text-right font-semibold ${
                         tx.type === "income"
-                          ? "text-[var(--success)]"
-                          : "text-[var(--danger)]"
+                          ? "text-(--success)"
+                          : "text-(--danger)"
                       }`}
                     >
                       {tx.type === "income" ? "+" : "-"}
@@ -757,7 +757,7 @@ export default function Overview() {
             <div
               className="card-section-header"
             >
-              <h2 className="text-[16px] font-semibold text-[var(--text)]">
+              <h2 className="text-[16px] font-semibold text-(--text)">
                 Recent Activity
               </h2>
             </div>

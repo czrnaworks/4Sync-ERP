@@ -1,6 +1,6 @@
 import { useEffect } from "react"
 import { LogOut, Moon, Settings, Sun } from "lucide-react"
-import { useApp } from "../../context/AppContext"
+import { useAuthenticatedApp } from "../../context/AppContext"
 import Avatar from "../ui/Avatar"
 import { NAV_ITEMS, NavIcon } from "./navigation"
 
@@ -16,7 +16,7 @@ export default function MobileNavMenu({
   onSignOut,
 }: MobileNavMenuProps) {
   const { activePage, setActivePage, currentUser, theme, toggleTheme } =
-    useApp()
+    useAuthenticatedApp()
   const visibleItems = NAV_ITEMS.filter((item) =>
     item.roles.includes(currentUser.role),
   )
@@ -51,10 +51,10 @@ export default function MobileNavMenu({
             className="h-10 w-10 rounded-full text-xs"
           />
           <span className="min-w-0">
-            <span className="block truncate text-sm font-semibold text-[var(--text)]">
+            <span className="block truncate text-sm font-semibold text-(--text)">
               {currentUser.name}
             </span>
-            <span className="mt-1 block truncate text-xs capitalize text-[var(--text-muted)]">
+            <span className="mt-1 block truncate text-xs capitalize text-(--text-muted)">
               {currentUser.role.replace("_", " ")}
             </span>
           </span>
@@ -87,7 +87,7 @@ export default function MobileNavMenu({
             <span className="mobile-menu-icon">
               <Settings
                 aria-hidden="true"
-                className="h-[18px] w-[18px]"
+                className="h-4.5 w-4.5"
                 strokeWidth={1.8}
               />
             </span>
@@ -105,9 +105,9 @@ export default function MobileNavMenu({
           >
             <span className="mobile-menu-icon">
               {isDark ? (
-                <Moon aria-hidden="true" className="h-[18px] w-[18px]" />
+                <Moon aria-hidden="true" className="h-4.5 w-4.5" />
               ) : (
-                <Sun aria-hidden="true" className="h-[18px] w-[18px]" />
+                <Sun aria-hidden="true" className="h-4.5 w-4.5" />
               )}
             </span>
             <span className="min-w-0 flex-1 truncate">Dark mode</span>
@@ -124,7 +124,7 @@ export default function MobileNavMenu({
             className="mobile-menu-item mobile-menu-item--danger"
           >
             <span className="mobile-menu-icon">
-              <LogOut aria-hidden="true" className="h-[18px] w-[18px]" />
+              <LogOut aria-hidden="true" className="h-4.5 w-4.5" />
             </span>
             <span className="min-w-0 flex-1 truncate">Sign out</span>
           </button>

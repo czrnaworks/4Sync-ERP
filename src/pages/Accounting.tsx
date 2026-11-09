@@ -145,7 +145,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
   if (!active || !payload?.length) return null
   return (
     <div className="chart-tooltip text-xs">
-      <p className="font-semibold text-[var(--text)] mb-1.5">{label}</p>
+      <p className="font-semibold text-(--text) mb-1.5">{label}</p>
       {payload.map((p: any) => {
         const color = CHART_COLORS[p.dataKey] ?? "var(--primary)"
         return (
@@ -153,7 +153,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
             key={p.name}
             className="flex items-center justify-between gap-4 py-0.5"
           >
-            <span className="flex items-center gap-2 text-[var(--text-secondary)]">
+            <span className="flex items-center gap-2 text-(--text-secondary)">
               <span
                 className="h-2 w-2 rounded-full"
                 style={{ background: color }}
@@ -257,10 +257,10 @@ export default function Accounting() {
       <GlassCard className="section-rise section-1 flex flex-col">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
-            <h2 className="text-[16px] font-semibold text-[var(--text)] leading-[22px]">
+            <h2 className="text-[16px] font-semibold text-(--text) leading-5.5">
               Income vs. Expense
             </h2>
-            <p className="text-[13px] text-[var(--text-secondary)] mt-0.5">
+            <p className="text-[13px] text-(--text-secondary) mt-0.5">
               Consolidated financial performance
             </p>
           </div>
@@ -457,10 +457,10 @@ export default function Accounting() {
       <GlassCard padding={false} className="section-rise section-2">
         <div className="card-section-header flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-[16px] font-semibold text-[var(--text)] leading-[22px]">
+            <h2 className="text-[16px] font-semibold text-(--text) leading-5.5">
               Consolidated Audit Ledger
             </h2>
-            <p className="text-[13px] text-[var(--text-secondary)] mt-0.5">
+            <p className="text-[13px] text-(--text-secondary) mt-0.5">
               Read-only cross-department transaction mirror
             </p>
           </div>
@@ -470,7 +470,7 @@ export default function Accounting() {
               value={txDeptFilter}
               onChange={(e) => setTxDeptFilter(e.target.value)}
               options={DEPT_OPTIONS}
-              className="!min-h-8 !h-8 !py-0 !text-xs !rounded-[8px]"
+              className="min-h-8! h-8! py-0! text-xs! rounded-lg!"
             />
             <Button
               size="sm"
@@ -508,7 +508,7 @@ export default function Accounting() {
                 <tr>
                   <td
                     colSpan={4}
-                    className="py-8 text-center text-[var(--text-secondary)]"
+                    className="py-8 text-center text-(--text-secondary)"
                   >
                     No transactions match this department.
                   </td>
@@ -528,7 +528,7 @@ export default function Accounting() {
                       </span>
                     </span>
                   </td>
-                  <td className="text-[var(--text-secondary)]">
+                  <td className="text-(--text-secondary)">
                     <DateText value={tx.date} />
                   </td>
                   <td data-m="status">
@@ -542,8 +542,8 @@ export default function Accounting() {
                     data-m="value"
                     className={`text-right font-semibold ${
                       tx.type === "income"
-                        ? "text-[var(--success)]"
-                        : "text-[var(--danger)]"
+                        ? "text-(--success)"
+                        : "text-(--danger)"
                     }`}
                   >
                     {tx.type === "income" ? "+" : "-"}
@@ -560,10 +560,10 @@ export default function Accounting() {
       <GlassCard padding={false} className="section-rise section-3">
         <div className="card-section-header flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-[16px] font-semibold text-[var(--text)] leading-[22px]">
+            <h2 className="text-[16px] font-semibold text-(--text) leading-5.5">
               Budget Request Tracker
             </h2>
-            <p className="text-[13px] text-[var(--text-secondary)] mt-0.5">
+            <p className="text-[13px] text-(--text-secondary) mt-0.5">
               End-to-end status of all department budget requests
             </p>
           </div>
@@ -573,7 +573,7 @@ export default function Accounting() {
               value={budgetDeptFilter}
               onChange={(e) => setBudgetDeptFilter(e.target.value)}
               options={DEPT_OPTIONS}
-              className="!min-h-8 !h-8 !py-0 !text-xs !rounded-[8px]"
+              className="min-h-8! h-8! py-0! text-xs! rounded-lg!"
             />
             <Select
               aria-label="Filter budget requests by status"
@@ -585,7 +585,7 @@ export default function Accounting() {
                 { value: "approved", label: "Approved" },
                 { value: "rejected", label: "Rejected" },
               ]}
-              className="!min-h-8 !h-8 !py-0 !text-xs !rounded-[8px]"
+              className="min-h-8! h-8! py-0! text-xs! rounded-lg!"
             />
           </div>
         </div>
@@ -607,7 +607,7 @@ export default function Accounting() {
                 <tr>
                   <td
                     colSpan={5}
-                    className="py-8 text-center text-[var(--text-secondary)]"
+                    className="py-8 text-center text-(--text-secondary)"
                   >
                     No budget requests match your filter.
                   </td>
@@ -634,7 +634,7 @@ export default function Accounting() {
                     </span>
                   </td>
                   <td>{DEPT_BADGE[r.fromDept] || r.fromDept}</td>
-                  <td className="text-[var(--text-secondary)]">
+                  <td className="text-(--text-secondary)">
                     <DateText value={r.date} />
                   </td>
                   <td data-m="value" className="text-right font-semibold">
