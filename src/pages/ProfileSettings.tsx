@@ -141,10 +141,10 @@ export default function ProfileSettings() {
   }
 
   return (
-    <div className="page-stack max-w-2xl mx-auto w-full">
+    <div className="page-stack mx-auto w-full max-w-2xl">
       {/* Profile Info */}
       <GlassCard className="section-rise section-1">
-        <h2 className="text-[16px] font-semibold text-[var(--text)] leading-[22px] mb-4">
+        <h2 className="mb-4 text-base font-semibold text-(--text) leading-5.5">
           Profile Information
         </h2>
 
@@ -153,10 +153,10 @@ export default function ProfileSettings() {
             initials={getInitials(name) || "?"}
             avatarColor={currentUser.avatarColor}
             avatarUrl={avatarUrl}
-            className="h-16 w-16 rounded-[12px] text-xl"
+            className="h-16 w-16 rounded-xl text-xl"
           />
           <div className="min-w-0">
-            <p className="mb-2 text-[14px] font-medium text-[var(--text)]">
+            <p className="mb-2 text-sm font-medium text-(--text)">
               Profile Photo
             </p>
             <div className="flex flex-wrap gap-2">
@@ -193,11 +193,11 @@ export default function ProfileSettings() {
               aria-label="Upload profile photo"
               onChange={choosePhoto}
             />
-            <p className="mt-2 text-[12px] text-[var(--text-muted)]">
+            <p className="mt-2 text-xs text-(--text-muted)">
               JPG, PNG, or WebP up to 5 MB. Cropped to a square.
             </p>
             {photoError && (
-              <p role="alert" className="mt-1 text-[12px] text-[var(--danger)]">
+              <p role="alert" className="mt-1 text-xs text-(--danger)">
                 {photoError}
               </p>
             )}
@@ -227,11 +227,24 @@ export default function ProfileSettings() {
             }}
           />
           <div className="flex flex-col gap-1">
-            <label className="text-[11px] font-semibold text-[var(--text-secondary)] tracking-wide uppercase">
+            <label className="text-[11px] font-semibold text-(--text-secondary) tracking-wide uppercase">
+              Username
+            </label>
+            <div className="flex items-center gap-2 rounded-lg border border-(--border) bg-(--surface-raised) px-3 py-2.5">
+              <span className="text-sm text-(--text-secondary)">
+                {currentUser.username}
+              </span>
+              <Badge variant="neutral" size="sm" dot={false}>
+                Read-only
+              </Badge>
+            </div>
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-[11px] font-semibold text-(--text-secondary) tracking-wide uppercase">
               Role
             </label>
-            <div className="flex items-center gap-2 px-3 py-2.5 bg-[var(--surface-raised)] border border-[var(--border)] rounded-[8px]">
-              <span className="text-[14px] text-[var(--text-secondary)]">
+            <div className="flex items-center gap-2 rounded-lg border border-(--border) bg-(--surface-raised) px-3 py-2.5">
+              <span className="text-sm text-(--text-secondary)">
                 {ROLE_LABELS[currentUser.role]}
               </span>
               <Badge variant="neutral" size="sm" dot={false}>
@@ -241,10 +254,10 @@ export default function ProfileSettings() {
           </div>
           {currentUser.department && (
             <div className="flex flex-col gap-1">
-              <label className="text-[11px] font-semibold text-[var(--text-secondary)] tracking-wide uppercase">
+              <label className="text-[11px] font-semibold text-(--text-secondary) tracking-wide uppercase">
                 Department
               </label>
-              <div className="px-3 py-2.5 bg-[var(--surface-raised)] border border-[var(--border)] rounded-[8px] text-[14px] text-[var(--text-secondary)]">
+              <div className="rounded-lg border border-(--border) bg-(--surface-raised) px-3 py-2.5 text-sm text-(--text-secondary)">
                 {currentUser.department}
               </div>
             </div>
@@ -252,7 +265,7 @@ export default function ProfileSettings() {
         </div>
 
         <div
-          className="flex items-center gap-3 mt-5 pt-5"
+          className="mt-5 flex items-center gap-3 pt-5"
           style={{ borderTop: "1px solid var(--border)" }}
         >
           <Button onClick={save} className="min-w-28">
@@ -261,7 +274,7 @@ export default function ProfileSettings() {
           {saved && (
             <span
               role="status"
-              className="text-[12px] text-[var(--success)] font-semibold"
+              className="text-xs font-semibold text-(--success)"
             >
               Profile updated successfully
             </span>
@@ -271,7 +284,7 @@ export default function ProfileSettings() {
 
       {/* Notification Preferences */}
       <GlassCard className="section-rise section-2">
-        <h2 className="text-[16px] font-semibold text-[var(--text)] leading-[22px] mb-4">
+        <h2 className="mb-4 text-base font-semibold text-(--text) leading-5.5">
           Notification Preferences
         </h2>
         <div className="flex flex-col gap-1">
@@ -303,10 +316,10 @@ export default function ProfileSettings() {
               style={{ borderBottom: "1px solid var(--border)" }}
             >
               <div className="min-w-0">
-                <p className="clamp-title text-[14px] font-medium text-[var(--text)]">
+                <p className="clamp-title text-sm font-medium text-(--text)">
                   {item.label}
                 </p>
-                <p className="clamp-2 text-[12px] text-[var(--text-secondary)] mt-0.5">
+                <p className="clamp-2 mt-0.5 text-xs text-(--text-secondary)">
                   {item.sub}
                 </p>
               </div>
@@ -320,7 +333,7 @@ export default function ProfileSettings() {
                       ],
                   })
                 }
-                className="relative mt-0.5 h-7 w-12 flex-shrink-0 overflow-hidden rounded-full border p-0 transition-[background-color,border-color,box-shadow,transform] duration-200 ease-out hover:shadow-[0_0_0_3px_color-mix(in_srgb,var(--primary)_12%,transparent)] active:scale-95"
+                className="relative mt-0.5 h-7 w-12 shrink-0 overflow-hidden rounded-full border p-0 transition-[background-color,border-color,box-shadow,transform] duration-200 ease-out hover:shadow-[0_0_0_3px_color-mix(in_srgb,var(--primary)_12%,transparent)] active:scale-95"
                 style={{
                   background: notificationPreferences[
                     (item.key as keyof typeof notificationPreferences)
@@ -350,7 +363,7 @@ export default function ProfileSettings() {
               >
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute left-1 top-1/2 h-5 w-5 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.3)] transition-transform duration-200 ease-out"
+                  className="pointer-events-none absolute left-1 top-1/2 h-5 w-5 rounded-full bg-(--surface) shadow-[0_1px_3px_rgba(0,0,0,0.3)] transition-transform duration-200 ease-out"
                   style={{
                     transform: notificationPreferences[
                       (item.key as keyof typeof notificationPreferences)
@@ -367,7 +380,7 @@ export default function ProfileSettings() {
 
       {/* Security */}
       <GlassCard className="section-rise section-4">
-        <h2 className="text-[16px] font-semibold text-[var(--text)] leading-[22px] mb-4">
+        <h2 className="mb-4 text-base font-semibold text-(--text) leading-5.5">
           Security
         </h2>
         <div className="flex flex-col gap-1">
@@ -376,10 +389,10 @@ export default function ProfileSettings() {
             style={{ borderBottom: "1px solid var(--border)" }}
           >
             <div>
-              <p className="text-[14px] font-medium text-[var(--text)]">
+              <p className="text-sm font-medium text-(--text)">
                 Password
               </p>
-              <p className="text-[12px] text-[var(--text-secondary)] mt-0.5">
+              <p className="mt-0.5 text-xs text-(--text-secondary)">
                 Last changed 30 days ago
               </p>
             </div>
@@ -394,10 +407,10 @@ export default function ProfileSettings() {
           </div>
           <div className="flex items-center justify-between py-3">
             <div>
-              <p className="text-[14px] font-medium text-[var(--text)]">
+              <p className="text-sm font-medium text-(--text)">
                 Two-Factor Authentication
               </p>
-              <p className="text-[12px] text-[var(--text-secondary)] mt-0.5">
+              <p className="mt-0.5 text-xs text-(--text-secondary)">
                 Add an extra layer of security
               </p>
             </div>
@@ -420,10 +433,10 @@ export default function ProfileSettings() {
       </GlassCard>
 
       <GlassCard className="section-rise section-4">
-        <h2 className="text-[16px] font-semibold text-[var(--text)] leading-[22px] mb-2">
+        <h2 className="mb-2 text-base font-semibold text-(--text) leading-5.5">
           Prototype Data
         </h2>
-        <p className="text-[12px] text-[var(--text-secondary)] mb-4">
+        <p className="mb-4 text-xs text-(--text-secondary)">
           Your demo records and preferences are stored only in this browser.
         </p>
         <Button variant="danger" size="sm" onClick={() => setShowReset(true)}>
@@ -436,7 +449,7 @@ export default function ProfileSettings() {
         onClose={() => setShowReset(false)}
         title="Reset demo data"
       >
-        <p className="text-sm text-[var(--text-secondary)] mb-5">
+        <p className="mb-5 text-sm text-(--text-secondary)">
           This restores all transactions, inventory, campaigns, leads,
           notifications, profile details, and preferences to their original demo
           values.

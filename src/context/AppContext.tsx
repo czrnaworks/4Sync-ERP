@@ -21,6 +21,8 @@ export type NotificationPreferences = {
 export interface User {
   id: string
   name: string
+  /* Unique login name: lowercase letters, numbers, dots, dashes, underscores. */
+  username: string
   email: string
   role: Role
   department: Department | null
@@ -99,6 +101,8 @@ export interface Lead {
 
 export interface Notification {
   id: string
+  /* Department that receives it. Admins see every department's. */
+  department: Department
   type: "budget" | "stock" | "lead" | "system"
   message: string
   read: boolean
@@ -127,6 +131,7 @@ const USERS: User[] = [
   {
     id: "u1",
     name: "Alex Rivera",
+    username: "alex.rivera",
     email: "alex@4sync.io",
     role: "admin",
     department: null,
@@ -136,6 +141,7 @@ const USERS: User[] = [
   {
     id: "u2",
     name: "Dana Park",
+    username: "dana.park",
     email: "dana@4sync.io",
     role: "finance_staff",
     department: "Finance",
@@ -145,6 +151,7 @@ const USERS: User[] = [
   {
     id: "u3",
     name: "Jordan Lee",
+    username: "jordan.lee",
     email: "jordan@4sync.io",
     role: "inventory_staff",
     department: "Inventory",
@@ -154,6 +161,7 @@ const USERS: User[] = [
   {
     id: "u4",
     name: "Morgan Chen",
+    username: "morgan.chen",
     email: "morgan@4sync.io",
     role: "marketing_staff",
     department: "Marketing",
@@ -163,6 +171,7 @@ const USERS: User[] = [
   {
     id: "u5",
     name: "Sam Torres",
+    username: "sam.torres",
     email: "sam@4sync.io",
     role: "accounting_staff",
     department: "Accounting",
@@ -171,755 +180,19 @@ const USERS: User[] = [
   },
 ]
 
-const SEED_TRANSACTIONS: Transaction[] = [
-  /* ── Sep 2026 ─────────────────────────────────────────────────── */
-  {
-    id: "t1",
-    type: "income",
-    amount: 48500,
-    description: "Q4 Product License Revenue",
-    category: "Sales",
-    date: "2026-09-05",
-    department: "Finance",
-    status: "completed",
-  },
-  {
-    id: "t2",
-    type: "expense",
-    amount: 12300,
-    description: "Office Lease — September",
-    category: "Operations",
-    date: "2026-09-01",
-    department: "Finance",
-    status: "completed",
-  },
-  {
-    id: "t22",
-    type: "income",
-    amount: 29500,
-    description: "Enterprise Contract — Meridian Co",
-    category: "Sales",
-    date: "2026-09-04",
-    department: "Finance",
-    status: "completed",
-  },
-  {
-    id: "t23",
-    type: "expense",
-    amount: 7800,
-    description: "Cloud Infrastructure — September",
-    category: "IT",
-    date: "2026-09-03",
-    department: "Finance",
-    status: "completed",
-  },
-  {
-    id: "t24",
-    type: "income",
-    amount: 11200,
-    description: "Consulting Retainer — Apex Ltd",
-    category: "Services",
-    date: "2026-09-02",
-    department: "Finance",
-    status: "completed",
-  },
-  /* ── Aug 2026 ─────────────────────────────────────────────────── */
-  {
-    id: "t3",
-    type: "income",
-    amount: 22000,
-    description: "Enterprise Contract — Nexus Corp",
-    category: "Sales",
-    date: "2026-08-22",
-    department: "Finance",
-    status: "completed",
-  },
-  {
-    id: "t4",
-    type: "expense",
-    amount: 3200,
-    description: "Cloud Infrastructure — August",
-    category: "IT",
-    date: "2026-08-18",
-    department: "Finance",
-    status: "completed",
-  },
-  {
-    id: "t5",
-    type: "income",
-    amount: 16400,
-    description: "Consulting Services — August",
-    category: "Services",
-    date: "2026-08-14",
-    department: "Finance",
-    status: "completed",
-  },
-  {
-    id: "t21",
-    type: "expense",
-    amount: 5900,
-    description: "Marketing Campaign — Q3 Push",
-    category: "Marketing",
-    date: "2026-08-08",
-    department: "Marketing",
-    status: "completed",
-  },
-  {
-    id: "t25",
-    type: "income",
-    amount: 9800,
-    description: "SaaS Subscription Renewals",
-    category: "Sales",
-    date: "2026-08-05",
-    department: "Finance",
-    status: "completed",
-  },
-  /* ── Jul 2026 ─────────────────────────────────────────────────── */
-  {
-    id: "t6",
-    type: "income",
-    amount: 33000,
-    description: "Software Upgrade — GlobalTech",
-    category: "Sales",
-    date: "2026-07-25",
-    department: "Finance",
-    status: "completed",
-  },
-  {
-    id: "t7",
-    type: "expense",
-    amount: 6800,
-    description: "Trade Show — TechSummit",
-    category: "Marketing",
-    date: "2026-07-18",
-    department: "Marketing",
-    status: "completed",
-  },
-  {
-    id: "t20",
-    type: "expense",
-    amount: 4100,
-    description: "Equipment Maintenance",
-    category: "Equipment",
-    date: "2026-07-10",
-    department: "Inventory",
-    status: "completed",
-  },
-  {
-    id: "t26",
-    type: "income",
-    amount: 14500,
-    description: "Professional Services — BridgeCo",
-    category: "Services",
-    date: "2026-07-05",
-    department: "Finance",
-    status: "completed",
-  },
-  /* ── Jun 2026 ─────────────────────────────────────────────────── */
-  {
-    id: "t8",
-    type: "income",
-    amount: 27000,
-    description: "Annual Support Contracts — Batch A",
-    category: "Services",
-    date: "2026-06-28",
-    department: "Finance",
-    status: "completed",
-  },
-  {
-    id: "t19",
-    type: "expense",
-    amount: 9200,
-    description: "LinkedIn & Google Ad Spend",
-    category: "Marketing",
-    date: "2026-06-15",
-    department: "Marketing",
-    status: "completed",
-  },
-  {
-    id: "t27",
-    type: "income",
-    amount: 8500,
-    description: "Consulting — Retail Sector",
-    category: "Services",
-    date: "2026-06-08",
-    department: "Finance",
-    status: "completed",
-  },
-  /* ── May 2026 ─────────────────────────────────────────────────── */
-  {
-    id: "t9",
-    type: "income",
-    amount: 19800,
-    description: "New Deals — Q2 Closings",
-    category: "Sales",
-    date: "2026-05-22",
-    department: "Finance",
-    status: "completed",
-  },
-  {
-    id: "t18",
-    type: "expense",
-    amount: 8900,
-    description: "Warehouse Equipment Purchase",
-    category: "Equipment",
-    date: "2026-05-14",
-    department: "Inventory",
-    status: "completed",
-  },
-  {
-    id: "t28",
-    type: "expense",
-    amount: 5300,
-    description: "HR Onboarding — New Hires",
-    category: "HR",
-    date: "2026-05-06",
-    department: "Finance",
-    status: "completed",
-  },
-  /* ── Apr 2026 ─────────────────────────────────────────────────── */
-  {
-    id: "t10",
-    type: "income",
-    amount: 41000,
-    description: "Q1 License Revenue — Year Close",
-    category: "Sales",
-    date: "2026-04-20",
-    department: "Finance",
-    status: "completed",
-  },
-  {
-    id: "t17",
-    type: "expense",
-    amount: 11500,
-    description: "Office Lease — April + Deposit",
-    category: "Operations",
-    date: "2026-04-08",
-    department: "Finance",
-    status: "completed",
-  },
-  /* ── Mar 2026 ─────────────────────────────────────────────────── */
-  {
-    id: "t15",
-    type: "income",
-    amount: 24000,
-    description: "Enterprise Renewal — Vertex Corp",
-    category: "Sales",
-    date: "2026-03-18",
-    department: "Finance",
-    status: "completed",
-  },
-  {
-    id: "t16",
-    type: "expense",
-    amount: 7200,
-    description: "Platform Infrastructure Upgrade",
-    category: "IT",
-    date: "2026-03-10",
-    department: "Finance",
-    status: "completed",
-  },
-  /* ── Feb 2026 ─────────────────────────────────────────────────── */
-  {
-    id: "t13",
-    type: "income",
-    amount: 18500,
-    description: "Consulting Services — Q1 Batch",
-    category: "Services",
-    date: "2026-02-20",
-    department: "Finance",
-    status: "completed",
-  },
-  {
-    id: "t14",
-    type: "expense",
-    amount: 6400,
-    description: "Marketing Agency Retainer",
-    category: "Marketing",
-    date: "2026-02-12",
-    department: "Marketing",
-    status: "completed",
-  },
-  /* ── Jan 2026 ─────────────────────────────────────────────────── */
-  {
-    id: "t11",
-    type: "income",
-    amount: 32000,
-    description: "New Year Enterprise Deals",
-    category: "Sales",
-    date: "2026-01-28",
-    department: "Finance",
-    status: "completed",
-  },
-  {
-    id: "t12",
-    type: "expense",
-    amount: 9500,
-    description: "Office Supplies & Equipment — Q1",
-    category: "Operations",
-    date: "2026-01-15",
-    department: "Finance",
-    status: "completed",
-  },
-]
+const SEED_TRANSACTIONS: Transaction[] = []
 
-const SEED_BUDGET_REQUESTS: BudgetRequest[] = [
-  {
-    id: "br1",
-    fromDept: "Inventory",
-    amount: 18500,
-    purpose: "Stock Replenishment",
-    description: "Restock low-level SKUs: connectors, cables, power units",
-    status: "pending",
-    date: "2026-09-04",
-  },
-  {
-    id: "br2",
-    fromDept: "Marketing",
-    amount: 9000,
-    purpose: "Campaign Funding",
-    description: "Q4 digital ad spend for product launch",
-    status: "pending",
-    date: "2026-09-02",
-  },
-  {
-    id: "br3",
-    fromDept: "Marketing",
-    amount: 4500,
-    purpose: "Campaign Funding",
-    description: "Email nurture campaign — software segment",
-    status: "approved",
-    date: "2026-08-20",
-    linkedTransactionId: "t7",
-  },
-  {
-    id: "br4",
-    fromDept: "Inventory",
-    amount: 6200,
-    purpose: "Stock Replenishment",
-    description: "Emergency restock of warehouse packing supplies",
-    status: "rejected",
-    date: "2026-08-10",
-  },
-  {
-    id: "br5",
-    fromDept: "Accounting",
-    amount: 3200,
-    purpose: "Audit Software Renewal",
-    description: "Annual license renewal for reconciliation and audit tooling",
-    status: "pending",
-    date: "2026-09-01",
-  },
-  {
-    id: "br6",
-    fromDept: "Marketing",
-    amount: 7400,
-    purpose: "Event Sponsorship",
-    description: "Booth and sponsorship package for the regional SMB summit",
-    status: "pending",
-    date: "2026-08-28",
-  },
-  {
-    id: "br7",
-    fromDept: "Inventory",
-    amount: 2800,
-    purpose: "Warehouse Shelving",
-    description: "Additional racking for the overflow storage bay",
-    status: "approved",
-    date: "2026-08-16",
-  },
-  {
-    id: "br8",
-    fromDept: "Accounting",
-    amount: 5600,
-    purpose: "Contract Bookkeeper",
-    description: "Temporary bookkeeping support during quarter-end close",
-    status: "rejected",
-    date: "2026-08-04",
-  },
-]
+const SEED_BUDGET_REQUESTS: BudgetRequest[] = []
 
-const SEED_STOCK: StockItem[] = [
-  {
-    id: "s1",
-    name: "USB-C Cables (1m)",
-    sku: "CAB-UC-01",
-    category: "Cables",
-    quantity: 8,
-    unit: "pcs",
-    threshold: 25,
-    costPerUnit: 4.5,
-  },
-  {
-    id: "s2",
-    name: "Power Adapters 65W",
-    sku: "PWR-65W-02",
-    category: "Power",
-    quantity: 4,
-    unit: "pcs",
-    threshold: 15,
-    costPerUnit: 22.0,
-  },
-  {
-    id: "s3",
-    name: "Ethernet Patch Cables 5m",
-    sku: "CAB-ETH-5M",
-    category: "Cables",
-    quantity: 62,
-    unit: "pcs",
-    threshold: 20,
-    costPerUnit: 8.0,
-  },
-  {
-    id: "s4",
-    name: "HDMI Splitters",
-    sku: "VID-HDMI-SP",
-    category: "AV",
-    quantity: 19,
-    unit: "pcs",
-    threshold: 10,
-    costPerUnit: 15.5,
-  },
-  {
-    id: "s5",
-    name: "Wireless Keyboards",
-    sku: "HID-WKB-01",
-    category: "Peripherals",
-    quantity: 3,
-    unit: "pcs",
-    threshold: 10,
-    costPerUnit: 48.0,
-  },
-  {
-    id: "s6",
-    name: "Packing Tape Rolls",
-    sku: "PKG-TAPE-01",
-    category: "Packaging",
-    quantity: 120,
-    unit: "rolls",
-    threshold: 50,
-    costPerUnit: 1.2,
-  },
-  {
-    id: "s7",
-    name: "Anti-static Bags (100pk)",
-    sku: "PKG-ASB-100",
-    category: "Packaging",
-    quantity: 30,
-    unit: "packs",
-    threshold: 15,
-    costPerUnit: 9.0,
-  },
-  {
-    id: "s8",
-    name: "Label Printer Rolls",
-    sku: "PKG-LBL-01",
-    category: "Packaging",
-    quantity: 6,
-    unit: "rolls",
-    threshold: 12,
-    costPerUnit: 9.75,
-  },
-]
+const SEED_STOCK: StockItem[] = []
 
-const SEED_STOCK_LOGS: StockLog[] = [
-  {
-    id: "sl1",
-    itemId: "s1",
-    itemName: "USB-C Cables (1m)",
-    direction: "out",
-    qty: 12,
-    date: "2025-08-12",
-    note: "Issued to IT dept",
-  },
-  {
-    id: "sl2",
-    itemId: "s3",
-    itemName: "Ethernet Patch Cables 5m",
-    direction: "in",
-    qty: 30,
-    date: "2025-08-10",
-    note: "Supplier delivery — PO#2041",
-  },
-  {
-    id: "sl3",
-    itemId: "s5",
-    itemName: "Wireless Keyboards",
-    direction: "out",
-    qty: 7,
-    date: "2025-08-08",
-    note: "New employee onboarding kit",
-  },
-  {
-    id: "sl4",
-    itemId: "s4",
-    itemName: "HDMI Splitters",
-    direction: "in",
-    qty: 10,
-    date: "2025-08-05",
-    note: "Restocked from PO#2038",
-  },
-  {
-    id: "sl5",
-    itemId: "s6",
-    itemName: "Packing Tape Rolls",
-    direction: "out",
-    qty: 24,
-    date: "2025-08-03",
-    note: "Weekly fulfilment allocation",
-  },
-  {
-    id: "sl6",
-    itemId: "s2",
-    itemName: "Power Adapters 65W",
-    direction: "out",
-    qty: 6,
-    date: "2025-08-01",
-    note: "Replacement units for sales laptops",
-  },
-  {
-    id: "sl7",
-    itemId: "s7",
-    itemName: "Anti-static Bags (100pk)",
-    direction: "in",
-    qty: 15,
-    date: "2025-07-29",
-    note: "Supplier delivery — PO#2033",
-  },
-  {
-    id: "sl8",
-    itemId: "s8",
-    itemName: "Label Printer Rolls",
-    direction: "out",
-    qty: 10,
-    date: "2025-07-26",
-    note: "Shipping station restock",
-  },
-]
+const SEED_STOCK_LOGS: StockLog[] = []
 
-const SEED_CAMPAIGNS: Campaign[] = [
-  {
-    id: "c1",
-    name: "Q3 Product Launch",
-    status: "active",
-    budget: 15000,
-    spent: 6200,
-    startDate: "2025-07-15",
-    endDate: "2025-09-30",
-    channel: "Multi-channel",
-  },
-  {
-    id: "c2",
-    name: "Email Nurture — SMB",
-    status: "active",
-    budget: 4500,
-    spent: 4500,
-    startDate: "2025-07-25",
-    endDate: "2025-08-31",
-    channel: "Email",
-  },
-  {
-    id: "c3",
-    name: "Trade Show — TechExpo",
-    status: "completed",
-    budget: 8000,
-    spent: 7850,
-    startDate: "2025-06-10",
-    endDate: "2025-06-14",
-    channel: "Events",
-  },
-  {
-    id: "c4",
-    name: "LinkedIn Lead Gen",
-    status: "paused",
-    budget: 6000,
-    spent: 1200,
-    startDate: "2025-08-01",
-    endDate: "2025-10-31",
-    channel: "Social",
-  },
-  {
-    id: "c5",
-    name: "Webinar Series — Automation",
-    status: "active",
-    budget: 3500,
-    spent: 1450,
-    startDate: "2025-08-05",
-    endDate: "2025-10-15",
-    channel: "Webinar",
-  },
-  {
-    id: "c6",
-    name: "Partner Referral Program",
-    status: "draft",
-    budget: 5000,
-    spent: 0,
-    startDate: "2025-09-15",
-    endDate: "2025-12-15",
-    channel: "Partners",
-  },
-  {
-    id: "c7",
-    name: "Search Ads — Brand Terms",
-    status: "active",
-    budget: 7200,
-    spent: 5900,
-    startDate: "2025-07-01",
-    endDate: "2025-09-30",
-    channel: "Search",
-  },
-  {
-    id: "c8",
-    name: "Spring Customer Newsletter",
-    status: "completed",
-    budget: 1200,
-    spent: 1180,
-    startDate: "2025-04-01",
-    endDate: "2025-05-31",
-    channel: "Email",
-  },
-]
+const SEED_CAMPAIGNS: Campaign[] = []
 
-const SEED_LEADS: Lead[] = [
-  {
-    id: "l1",
-    name: "Claire Hoffman",
-    company: "Nexus Corp",
-    email: "claire@nexuscorp.com",
-    campaignId: "c1",
-    status: "converted",
-    dealValue: 22000,
-    convertedDate: "2025-07-28",
-    date: "2025-07-15",
-  },
-  {
-    id: "l2",
-    name: "Ben Walters",
-    company: "GlobalTech Ltd",
-    email: "ben@globaltech.io",
-    campaignId: "c1",
-    status: "converted",
-    dealValue: 15000,
-    convertedDate: "2025-06-30",
-    date: "2025-06-20",
-  },
-  {
-    id: "l3",
-    name: "Priya Nair",
-    company: "SkyBridge Inc",
-    email: "priya@skybridge.com",
-    campaignId: "c2",
-    status: "contacted",
-    date: "2025-08-02",
-  },
-  {
-    id: "l4",
-    name: "Tom Ellison",
-    company: "DataPoint Co",
-    email: "tom@datapoint.co",
-    campaignId: "c1",
-    status: "contacted",
-    date: "2025-08-05",
-  },
-  {
-    id: "l5",
-    name: "Sara Kim",
-    company: "Vertex Systems",
-    email: "sara@vertex.io",
-    campaignId: "c4",
-    status: "new",
-    date: "2025-08-13",
-  },
-  {
-    id: "l6",
-    name: "Lucas Grant",
-    company: "PrimeFlow",
-    email: "lucas@primeflow.com",
-    campaignId: "c4",
-    status: "new",
-    date: "2025-08-12",
-  },
-  {
-    id: "l7",
-    name: "Marcus Delgado",
-    company: "Northwind Logistics",
-    email: "marcus@northwind.io",
-    campaignId: "c5",
-    status: "new",
-    date: "2025-08-11",
-  },
-  {
-    id: "l8",
-    name: "Hannah Okafor",
-    company: "Brightline Health",
-    email: "hannah@brightline.health",
-    campaignId: "c7",
-    status: "contacted",
-    date: "2025-08-09",
-  },
-]
+const SEED_LEADS: Lead[] = []
 
-const SEED_NOTIFICATIONS: Notification[] = [
-  {
-    id: "n1",
-    type: "stock",
-    message:
-      "Low stock alert: USB-C Cables (1m) — only 8 units remaining (threshold: 25)",
-    read: false,
-    date: "2025-08-13T09:22:00",
-  },
-  {
-    id: "n2",
-    type: "budget",
-    message:
-      "Inventory submitted a budget request for $18,500 — Stock Replenishment",
-    read: false,
-    date: "2025-08-13T08:45:00",
-  },
-  {
-    id: "n3",
-    type: "lead",
-    message:
-      "Sara Kim from Vertex Systems is a new lead from LinkedIn Lead Gen campaign",
-    read: false,
-    date: "2025-08-13T07:30:00",
-  },
-  {
-    id: "n4",
-    type: "budget",
-    message: "Marketing budget request of $4,500 was approved by Finance",
-    read: true,
-    date: "2025-07-25T14:10:00",
-  },
-  {
-    id: "n5",
-    type: "system",
-    message: "Q2 Financial Report is ready for review in Accounting",
-    read: true,
-    date: "2025-07-20T10:00:00",
-  },
-  {
-    id: "n6",
-    type: "lead",
-    message: "Marcus Delgado from Northwind Logistics registered via the Automation webinar",
-    read: false,
-    date: "2025-08-12T16:05:00",
-  },
-  {
-    id: "n7",
-    type: "stock",
-    message: "Low stock alert: Label Printer Rolls — only 6 rolls remaining (threshold: 12)",
-    read: true,
-    date: "2025-08-11T11:40:00",
-  },
-  {
-    id: "n8",
-    type: "budget",
-    message: "Accounting submitted a budget request for $3,200 — Audit Software Renewal",
-    read: true,
-    date: "2025-08-10T09:15:00",
-  },
-]
+const SEED_NOTIFICATIONS: Notification[] = []
 
 interface AppState {
   currentUser: User
@@ -1040,6 +313,25 @@ function getSeedState(): PersistedState {
   }
 }
 
+/* Sessions saved by older versions lack newer fields; fill them in so the
+   app never crashes on old browser data. */
+const DEPARTMENT_BY_NOTIFICATION_TYPE: Record<Notification["type"], Department> = {
+  budget: "Finance",
+  stock: "Inventory",
+  lead: "Marketing",
+  system: "Accounting",
+}
+
+function usernameFor(user: User, seedUsers: User[]): string {
+  const seeded = seedUsers.find((candidate) => candidate.id === user.id)
+  if (seeded) return seeded.username
+  return user.name
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ".")
+    .replace(/[^a-z0-9._-]/g, "")
+}
+
 function loadPersistedState(): PersistedState {
   const seed = getSeedState()
   if (typeof window === "undefined") return seed
@@ -1079,6 +371,17 @@ function loadPersistedState(): PersistedState {
     return {
       ...seed,
       ...value,
+      users: value.users.map((user) => ({
+        ...user,
+        username: user.username || usernameFor(user, seed.users),
+      })),
+      notifications: (Array.isArray(value.notifications)
+        ? value.notifications
+        : seed.notifications
+      ).map((n) => ({
+        ...n,
+        department: n.department ?? DEPARTMENT_BY_NOTIFICATION_TYPE[n.type],
+      })),
       notificationPreferences: {
         ...DEFAULT_NOTIFICATION_PREFERENCES,
         ...value.notificationPreferences,
@@ -1128,6 +431,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [allUsers, currentUserId],
   )
   const theme = themePreference ?? systemTheme
+
+  /* Staff only see their own department's notifications; admins see all. */
+  const visibleNotifications = useMemo(
+    () =>
+      currentUser.role === "admin"
+        ? notifications
+        : notifications.filter((n) => n.department === currentUser.department),
+    [notifications, currentUser.role, currentUser.department],
+  )
 
   useEffect(() => {
     const allowedPages: Record<Role, string[]> = {
@@ -1226,6 +538,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setBudgetRequests((prev) => [{ ...r, id }, ...prev])
     const notif: Notification = {
       id: "n" + uid(),
+      department: "Finance",
       type: "budget",
       message: `${r.fromDept} submitted a budget request for $${r.amount.toLocaleString()} — ${r.purpose}`,
       read: false,
@@ -1260,6 +573,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (item.quantity >= item.threshold && next.quantity < next.threshold) {
           const notification: Notification = {
             id: "n" + uid(),
+            department: "Inventory",
             type: "stock",
             message: `Low stock alert: ${item.name} — ${next.quantity} units remaining (threshold: ${next.threshold})`,
             read: false,
@@ -1374,6 +688,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setLeads((prev) => [{ ...l, id }, ...prev])
     const notif: Notification = {
       id: "n" + uid(),
+      department: "Marketing",
       type: "lead",
       message: `New lead: ${l.name} from ${l.company}`,
       read: false,
@@ -1397,7 +712,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }
 
   const markAllNotificationsRead = () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
+    const visibleIds = new Set(visibleNotifications.map((n) => n.id))
+    setNotifications((prev) =>
+      prev.map((n) => (visibleIds.has(n.id) ? { ...n, read: true } : n)),
+    )
   }
 
   const toggleTheme = () => {
@@ -1442,7 +760,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         stockLogs,
         campaigns,
         leads,
-        notifications,
+        notifications: visibleNotifications,
         activePage,
         sidebarOpen,
         theme,
