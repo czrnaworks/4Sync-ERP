@@ -1,12 +1,16 @@
 import { ChangeEvent, useEffect, useRef, useState } from "react"
 import { ImagePlus, Trash2 } from "lucide-react"
-import { useAuthenticatedApp } from "../context/AppContext"
+import {
+  NotificationPreferences,
+  useAuthenticatedApp,
+} from "../context/AppContext"
 import GlassCard from "../components/ui/GlassCard"
 import Button from "../components/ui/Button"
 import Input from "../components/ui/Input"
 import Badge from "../components/ui/Badge"
 import InlineMessage from "../components/ui/InlineMessage"
 import Avatar from "../components/ui/Avatar"
+import { saveProfile } from "../lib/profileApi"
 
 const ROLE_LABELS: Record<string, string> = {
   admin: "Administrator",
@@ -73,6 +77,8 @@ export default function ProfileSettings() {
     currentUser,
     setCurrentUser,
     notificationPreferences,
+    notificationPreferencesLoading,
+    notificationPreferencesError,
     setNotificationPreferences,
   } = useAuthenticatedApp()
   const [name, setName] = useState(currentUser.name)
@@ -81,6 +87,10 @@ export default function ProfileSettings() {
   const [photoError, setPhotoError] = useState("")
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [saved, setSaved] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState("")
+  const [preferenceSaving, setPreferenceSaving] = useState(false)
+  const [preferenceSaveError, setPreferenceSaveError] = useState("")
   const [errors, setErrors] = useState({ name: "", email: "" })
 
   useEffect(() => {
@@ -116,7 +126,7 @@ export default function ProfileSettings() {
     }
   }
 
-  function save() {
+  async function save() {
     const nextErrors = {
       name: name.trim() ? "" : "Display name is required.",
       email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
@@ -125,15 +135,43 @@ export default function ProfileSettings() {
     }
     setErrors(nextErrors)
     if (nextErrors.name || nextErrors.email) return
-    setCurrentUser({
-      ...currentUser,
-      name: name.trim(),
-      email: email.trim(),
-      avatarUrl,
-      initials: getInitials(name),
-    })
-    setSaved(true)
-    setTimeout(() => setSaved(false), 2500)
+    setSaving(true)
+    setSaveError("")
+    try {
+      const updatedUser = await saveProfile({
+        name: name.trim(),
+        email: email.trim(),
+        avatarUrl,
+      })
+      setCurrentUser(updatedUser)
+      setSaved(true)
+      setTimeout(() => setSaved(false), 2500)
+    } catch (error) {
+      setSaveError(
+        error instanceof Error ? error.message : "Unable to save profile",
+      )
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function togglePreference(key: keyof NotificationPreferences) {
+    setPreferenceSaving(true)
+    setPreferenceSaveError("")
+    try {
+      await setNotificationPreferences({
+        ...notificationPreferences,
+        [key]: !notificationPreferences[key],
+      })
+    } catch (error) {
+      setPreferenceSaveError(
+        error instanceof Error
+          ? error.message
+          : "Unable to save notification preference",
+      )
+    } finally {
+      setPreferenceSaving(false)
+    }
   }
 
   return (
@@ -206,6 +244,7 @@ export default function ProfileSettings() {
             required
             error={errors.name}
             value={name}
+            disabled={saving}
             onChange={(e) => {
               setName(e.target.value)
               setErrors((value) => ({ ...value, name: "" }))
@@ -217,6 +256,7 @@ export default function ProfileSettings() {
             error={errors.email}
             type="email"
             value={email}
+            disabled={saving}
             onChange={(e) => {
               setEmail(e.target.value)
               setErrors((value) => ({ ...value, email: "" }))
@@ -260,12 +300,14 @@ export default function ProfileSettings() {
           )}
         </div>
 
+        {saveError && <InlineMessage tone="danger">{saveError}</InlineMessage>}
+
         <div
           className="mt-5 flex items-center gap-3 pt-5"
           style={{ borderTop: "1px solid var(--border)" }}
         >
-          <Button onClick={save} className="min-w-28">
-            {saved ? "Saved!" : "Save Changes"}
+          <Button onClick={save} disabled={saving} className="min-w-28">
+            {saving ? "Saving..." : saved ? "Saved!" : "Save Changes"}
           </Button>
           {saved && (
             <span
@@ -283,6 +325,16 @@ export default function ProfileSettings() {
         <h2 className="mb-4 text-base font-semibold text-(--text) leading-5.5">
           Notification Preferences
         </h2>
+        {notificationPreferencesLoading && (
+          <p role="status" className="mb-3 text-xs text-(--text-secondary)">
+            Loading preferences...
+          </p>
+        )}
+        {(notificationPreferencesError || preferenceSaveError) && (
+          <InlineMessage tone="danger">
+            {preferenceSaveError || notificationPreferencesError}
+          </InlineMessage>
+        )}
         <div className="flex flex-col gap-1">
           {[
             {
@@ -321,13 +373,14 @@ export default function ProfileSettings() {
               </div>
               <button
                 onClick={() =>
-                  setNotificationPreferences({
-                    ...notificationPreferences,
-                    [item.key]:
-                      !notificationPreferences[
-                        (item.key as keyof typeof notificationPreferences)
-                      ],
-                  })
+                  void togglePreference(
+                    item.key as keyof NotificationPreferences,
+                  )
+                }
+                disabled={
+                  notificationPreferencesLoading ||
+                  preferenceSaving ||
+                  Boolean(notificationPreferencesError)
                 }
                 className="relative mt-0.5 h-7 w-12 shrink-0 overflow-hidden rounded-full border p-0 transition-[background-color,border-color,box-shadow,transform] duration-200 ease-out hover:shadow-[0_0_0_3px_color-mix(in_srgb,var(--primary)_12%,transparent)] active:scale-95"
                 style={{

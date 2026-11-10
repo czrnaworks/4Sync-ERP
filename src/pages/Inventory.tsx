@@ -14,11 +14,19 @@ import InlineMessage from "../components/ui/InlineMessage"
 import ConfirmDialog from "../components/ui/ConfirmDialog"
 import RedirectBar from "../components/ui/RedirectBar"
 import { useToast } from "../components/ui/Toast"
+import {
+  createInventoryItem,
+  createStockMovement,
+  deleteInventoryItem,
+  updateInventoryItem,
+} from "../lib/inventoryApi"
+import { createBudgetRequest } from "../lib/marketingApi"
 
 const CATEGORIES = [
   "Cables",
   "Power",
   "AV",
+  "Networking",
   "Peripherals",
   "Packaging",
   "Tools",
@@ -49,13 +57,13 @@ export default function Inventory() {
   const {
     stockItems,
     stockLogs,
+    stockLoading,
+    stockError,
     addStockItem,
     updateStockItem,
     deleteStockItem,
     addStockLog,
     addBudgetRequest,
-    rememberAction,
-    revertAction,
     redirect,
   } = useApp()
   const toast = useToast()
@@ -109,7 +117,7 @@ export default function Inventory() {
     setItemModal({ open: true, editing: item })
   }
 
-  function saveItem() {
+  async function saveItem() {
     if (!form.name.trim()) {
       setFormErr("Name is required")
       return
@@ -157,48 +165,49 @@ export default function Inventory() {
       threshold: thr,
       costPerUnit: cost,
     }
-    if (itemModal.editing) {
-      const previous = itemModal.editing
-      updateStockItem(previous.id, data)
-      rememberAction(previous.id, {
-        kind: "stock",
-        label: previous.name,
-        snapshot: previous,
-        index: stockItems.findIndex((item) => item.id === previous.id),
-      })
-      toast({
-        key: previous.id,
-        message: `Saved changes to ${data.name}`,
-        onUndo: () => revertAction(previous.id),
-      })
-    } else {
-      addStockItem(data)
-      toast({ message: "Stock item added", detail: `${data.name} · ${data.sku}` })
+    try {
+      if (itemModal.editing) {
+        const saved = await updateInventoryItem(itemModal.editing.id, data)
+        updateStockItem(saved.id, saved)
+        toast({ message: `Saved changes to ${saved.name}` })
+      } else {
+        const created = await createInventoryItem(data)
+        addStockItem(created)
+        toast({
+          message: "Stock item added",
+          detail: `${created.name} · ${created.sku}`,
+        })
+      }
+      setItemModal({ open: false })
+    } catch (error) {
+      setFormErr(
+        error instanceof Error ? error.message : "Unable to save stock item",
+      )
     }
-    setItemModal({ open: false })
   }
 
-  function confirmDelete() {
+  async function confirmDelete() {
     if (!deleteConfirm) return
     const item = deleteConfirm
-    rememberAction(item.id, {
-      kind: "stock",
-      label: item.name,
-      snapshot: item,
-      index: stockItems.findIndex((candidate) => candidate.id === item.id),
-    })
-    deleteStockItem(item.id)
-    setDeleteConfirm(null)
-    toast({
-      key: item.id,
-      message: `Deleted: ${item.name}`,
-      detail: `${item.sku} · ${item.quantity} ${item.unit}`,
-      tone: "danger",
-      onUndo: () => revertAction(item.id),
-    })
+    try {
+      await deleteInventoryItem(item.id)
+      deleteStockItem(item.id)
+      setDeleteConfirm(null)
+      toast({
+        message: `Deleted: ${item.name}`,
+        detail: `${item.sku} · ${item.quantity} ${item.unit}`,
+        tone: "danger",
+      })
+    } catch (error) {
+      toast({
+        message:
+          error instanceof Error ? error.message : "Unable to delete stock item",
+        tone: "danger",
+      })
+    }
   }
 
-  function saveLog() {
+  async function saveLog() {
     const qty = Number(logForm.qty)
     if (!logForm.itemId) {
       setLogErr("Select an item.")
@@ -217,54 +226,67 @@ export default function Inventory() {
       setLogErr(`Only ${item.quantity} ${item.unit} are available.`)
       return
     }
-    addStockLog({
-      itemId: logForm.itemId,
-      itemName: item.name,
-      direction: logForm.direction as "in" | "out",
-      qty,
-      date: new Date().toISOString().split("T")[0],
-      note: logForm.note,
-    })
-    setLogModal(false)
-    setLogErr("")
-    toast({
-      message: "Stock movement recorded",
-      detail: `${logForm.direction === "in" ? "+" : "-"}${qty} ${item.unit} · ${item.name}`,
-    })
-    setLogForm({
-      itemId: stockItems[0]?.id || "",
-      direction: "in",
-      qty: "",
-      note: "",
-    })
+    try {
+      const result = await createStockMovement({
+        itemId: logForm.itemId,
+        direction: logForm.direction as "in" | "out",
+        qty,
+        note: logForm.note,
+      })
+      addStockLog(result.log, result.quantity)
+      setLogModal(false)
+      setLogErr("")
+      toast({
+        message: "Stock movement recorded",
+        detail: `${logForm.direction === "in" ? "+" : "-"}${qty} ${item.unit} · ${item.name}`,
+      })
+      setLogForm({
+        itemId: stockItems[0]?.id || "",
+        direction: "in",
+        qty: "",
+        note: "",
+      })
+    } catch (error) {
+      setLogErr(
+        error instanceof Error ? error.message : "Unable to record stock movement",
+      )
+    }
   }
 
-  function submitBudget() {
+  async function submitBudget() {
     const amt = Number(budgetForm.amount)
     if (isNaN(amt) || amt <= 0) {
       setBudgetErr("Enter an amount greater than zero.")
       return
     }
-    addBudgetRequest({
-      fromDept: "Inventory",
-      amount: amt,
-      purpose: "Stock Replenishment",
-      description: budgetForm.description || "Stock replenishment request",
-      status: "pending",
-      date: new Date().toISOString().split("T")[0],
-    })
-    setBudgetModal(false)
-    setBudgetErr("")
-    toast({
-      message: "Budget request submitted to Finance",
-      detail: `${formatMoney(amt)} · Stock Replenishment`,
-    })
-    setBudgetForm({ amount: "", description: "" })
+    try {
+      const request = await createBudgetRequest({
+        fromDept: "Inventory",
+        amount: amt,
+        purpose: "Stock Replenishment",
+        description: budgetForm.description || "Stock replenishment request",
+        status: "pending",
+        date: new Date().toISOString().split("T")[0],
+      })
+      addBudgetRequest(request)
+      setBudgetModal(false)
+      setBudgetErr("")
+      toast({
+        message: "Budget request submitted to Finance",
+        detail: `${formatMoney(amt)} · Stock Replenishment`,
+      })
+      setBudgetForm({ amount: "", description: "" })
+    } catch (error) {
+      setBudgetErr(
+        error instanceof Error ? error.message : "Unable to submit budget request",
+      )
+    }
   }
 
   return (
     <div className="page-stack">
       <RedirectBar />
+      {stockError && <InlineMessage tone="danger">{stockError}</InlineMessage>}
       {/* Budget request banner — always visible; amber tint when low stock */}
       <div
         className={`flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 p-4 rounded-[10px] rise rise-1 ${
@@ -414,6 +436,10 @@ export default function Inventory() {
               disabled={stockItems.length === 0}
               onClick={() => {
                 setLogErr("")
+                setLogForm((form) => ({
+                  ...form,
+                  itemId: form.itemId || stockItems[0]?.id || "",
+                }))
                 setLogModal(true)
               }}
             >
@@ -438,7 +464,14 @@ export default function Inventory() {
               </tr>
             </thead>
             <tbody>
-              {stockItems.length === 0 && (
+              {stockLoading && (
+                <tr>
+                  <td colSpan={5} className="py-10 text-center text-(--text-secondary)">
+                    Loading inventory...
+                  </td>
+                </tr>
+              )}
+              {!stockLoading && stockItems.length === 0 && (
                 <tr>
                   <td
                     colSpan={5}
@@ -544,7 +577,14 @@ export default function Inventory() {
               </tr>
             </thead>
             <tbody>
-              {stockLogs.length === 0 && (
+              {stockLoading && (
+                <tr>
+                  <td colSpan={4} className="py-10 text-center text-(--text-secondary)">
+                    Loading movement history...
+                  </td>
+                </tr>
+              )}
+              {!stockLoading && stockLogs.length === 0 && (
                 <tr>
                   <td
                     colSpan={4}
@@ -784,7 +824,7 @@ export default function Inventory() {
       <ConfirmDialog
         open={!!deleteConfirm}
         title="Delete Stock Item"
-        description="Existing movement records will remain in the audit log."
+        description="Items with movement history cannot be deleted, to preserve the audit log."
         details={
           deleteConfirm
             ? [

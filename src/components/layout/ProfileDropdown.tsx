@@ -33,13 +33,13 @@ export default function ProfileDropdown({
   }, [onClose])
 
   return createPortal(
-    <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-80 flex items-center justify-center p-4">
       <div className="fixed inset-0 fade-in overlay" onClick={onClose} />
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Account menu"
-        className="relative z-10 w-80 pop-in overflow-hidden bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-[var(--shadow-lg)]"
+        className="relative z-10 w-80 pop-in overflow-hidden bg-(--surface) border border-(--border) rounded-2xl shadow-(--shadow-lg)"
       >
         {/* Header: avatar + info + settings button */}
         <div
@@ -54,13 +54,13 @@ export default function ProfileDropdown({
               className="h-10 w-10 rounded-full text-sm"
             />
             <div className="flex-1 min-w-0">
-              <p className="text-[14px] font-semibold text-[var(--text)] leading-tight truncate">
+              <p className="truncate text-[14px] font-semibold leading-tight text-(--text)">
                 {currentUser.name}
               </p>
-              <p className="text-[12px] text-[var(--text-secondary)] mt-0.5 truncate">
+              <p className="mt-0.5 truncate text-[12px] text-(--text-secondary)">
                 {currentUser.email}
               </p>
-              <span className="badge bg-[var(--purple-bg)] text-[var(--purple)] mt-1.5 inline-flex">
+              <span className="badge mt-1.5 inline-flex bg-(--purple-bg) text-(--purple)">
                 {ROLE_LABELS[currentUser.role]}
               </span>
             </div>
@@ -71,7 +71,7 @@ export default function ProfileDropdown({
                 onClose()
               }}
               title="Profile Settings"
-              className="flex-shrink-0 w-8 h-8 rounded-[8px] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--primary)] hover:bg-[var(--primary)]/10 transition-all duration-150"
+              className="h-8 w-8 shrink-0 rounded-lg flex items-center justify-center text-(--text-muted) transition-all duration-150 hover:text-(--primary) hover:bg-(--primary)/10"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -96,7 +96,7 @@ export default function ProfileDropdown({
               onClose()
               onSignOut()
             }}
-            className="w-full rounded-[8px] px-3 py-2.5 text-left text-[13px] font-medium text-[var(--danger)] transition-colors hover:bg-[var(--danger-bg)]"
+            className="w-full rounded-lg px-3 py-2.5 text-left text-[13px] font-medium text-(--danger) transition-colors hover:bg-(--danger-bg)"
           >
             Sign out
           </button>

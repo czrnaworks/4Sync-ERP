@@ -1,5 +1,4 @@
 import { useState } from "react"
-import { RotateCcw } from "lucide-react"
 import { useApp, BudgetRequest } from "../context/AppContext"
 import StatCard from "../components/ui/StatCard"
 import GlassCard from "../components/ui/GlassCard"
@@ -14,6 +13,7 @@ import InlineMessage from "../components/ui/InlineMessage"
 import ConfirmDialog from "../components/ui/ConfirmDialog"
 import RedirectBar from "../components/ui/RedirectBar"
 import { useToast } from "../components/ui/Toast"
+import { createTransaction, decideBudgetRequest } from "../lib/financeApi"
 
 const CATEGORIES = [
   "Sales",
@@ -53,12 +53,10 @@ export default function Finance() {
   const {
     transactions,
     budgetRequests,
-    addTransaction,
-    deleteTransaction,
+    financeLoading,
+    financeError,
+    addPersistedTransaction,
     updateBudgetRequest,
-    reversible,
-    rememberAction,
-    revertAction,
     redirect,
   } = useApp()
   const toast = useToast()
@@ -99,7 +97,7 @@ export default function Finance() {
     return true
   })
 
-  function submitTx() {
+  async function submitTx() {
     if (
       !form.amount ||
       isNaN(Number(form.amount)) ||
@@ -116,85 +114,90 @@ export default function Finance() {
       setFormErr("Date is required")
       return
     }
-    const txId = addTransaction({
-      type: form.type as "income" | "expense",
-      amount: parseFloat(form.amount),
-      description: form.description,
-      category: form.category,
-      date: form.date,
-      department: "Finance",
-      status: "completed",
-    })
-    setForm({
-      type: "income",
-      amount: "",
-      description: "",
-      category: "Sales",
-      date: new Date().toISOString().split("T")[0],
-    })
-    setFormErr("")
-    setShowTxForm(false)
-    toast({
-      key: txId,
-      message: "Transaction added",
-      detail: `${form.type === "income" ? "+" : "-"}${formatMoney(parseFloat(form.amount))} · ${form.description}`,
-      onUndo: () => deleteTransaction(txId),
-    })
+    try {
+      const transaction = await createTransaction({
+        type: form.type as "income" | "expense",
+        amount: parseFloat(form.amount),
+        description: form.description.trim(),
+        category: form.category,
+        date: form.date,
+      })
+      addPersistedTransaction(transaction)
+      setForm({
+        type: "income",
+        amount: "",
+        description: "",
+        category: "Sales",
+        date: new Date().toISOString().split("T")[0],
+      })
+      setFormErr("")
+      setShowTxForm(false)
+      toast({
+        message: "Transaction added",
+        detail: `${transaction.type === "income" ? "+" : "-"}${formatMoney(transaction.amount)} · ${transaction.description}`,
+      })
+    } catch (error) {
+      setFormErr(
+        error instanceof Error ? error.message : "Unable to save transaction",
+      )
+    }
   }
 
-  function approveBudget(req: BudgetRequest) {
-    const txId = addTransaction({
-      type: "expense",
-      amount: req.amount,
-      description: `Budget Approved: ${req.purpose} (${req.fromDept})`,
-      category: req.fromDept === "Inventory" ? "Equipment" : "Marketing",
-      date: new Date().toISOString().split("T")[0],
-      department: req.fromDept,
-      status: "completed",
-    })
-    updateBudgetRequest(req.id, "approved", txId)
-    rememberAction(req.id, { kind: "budget", label: req.purpose, snapshot: req, txId })
-    toast({
-      key: req.id,
-      message: `Approved: ${req.purpose}`,
-      detail: `${formatMoney(req.amount)} expense posted for ${req.fromDept}`,
-      onUndo: () => revertAction(req.id),
-    })
+  async function approveBudget(req: BudgetRequest) {
+    try {
+      const result = await decideBudgetRequest(req.id, "approved")
+      updateBudgetRequest(
+        result.budgetRequest.id,
+        "approved",
+        result.budgetRequest.linkedTransactionId,
+      )
+      if (result.transaction) addPersistedTransaction(result.transaction)
+      toast({
+        message: `Approved: ${req.purpose}`,
+        detail: `${formatMoney(req.amount)} expense posted for ${req.fromDept}`,
+      })
+      return true
+    } catch (error) {
+      toast({
+        message: error instanceof Error ? error.message : "Unable to approve request",
+        tone: "danger",
+      })
+      return false
+    }
   }
 
-  function rejectBudget(req: BudgetRequest) {
-    updateBudgetRequest(req.id, "rejected")
-    rememberAction(req.id, { kind: "budget", label: req.purpose, snapshot: req })
-    toast({
-      key: req.id,
-      message: `Rejected: ${req.purpose}`,
-      detail: `${formatMoney(req.amount)} request from ${req.fromDept}`,
-      tone: "danger",
-      onUndo: () => revertAction(req.id),
-    })
+  async function rejectBudget(req: BudgetRequest) {
+    try {
+      await decideBudgetRequest(req.id, "rejected")
+      updateBudgetRequest(req.id, "rejected")
+      toast({
+        message: `Rejected: ${req.purpose}`,
+        detail: `${formatMoney(req.amount)} request from ${req.fromDept}`,
+        tone: "danger",
+      })
+      return true
+    } catch (error) {
+      toast({
+        message: error instanceof Error ? error.message : "Unable to reject request",
+        tone: "danger",
+      })
+      return false
+    }
   }
 
-  function confirmDecision() {
+  async function confirmDecision() {
     if (!pendingDecision) return
-    if (pendingDecision.action === "approve") approveBudget(pendingDecision.request)
-    else rejectBudget(pendingDecision.request)
-    setPendingDecision(null)
-  }
-
-  function revertRequest(req: BudgetRequest) {
-    if (!revertAction(req.id)) return
-    toast({
-      key: req.id,
-      message: "Request returned to pending",
-      detail: req.purpose,
-      tone: "info",
-      duration: 3000,
-    })
+    const saved =
+      pendingDecision.action === "approve"
+        ? await approveBudget(pendingDecision.request)
+        : await rejectBudget(pendingDecision.request)
+    if (saved) setPendingDecision(null)
   }
 
   return (
     <div className="page-stack">
       <RedirectBar />
+      {financeError && <InlineMessage tone="danger">{financeError}</InlineMessage>}
       {/* KPI Row */}
       <div className="kpi-grid">
         <StatCard
@@ -301,7 +304,14 @@ export default function Finance() {
               </tr>
             </thead>
             <tbody>
-              {filtered.length === 0 && (
+              {financeLoading && (
+                <tr>
+                  <td colSpan={4} className="py-8 text-center text-(--text-secondary)">
+                    Loading transactions...
+                  </td>
+                </tr>
+              )}
+              {!financeLoading && filtered.length === 0 && (
                 <tr>
                   <td
                     colSpan={4}
@@ -387,7 +397,14 @@ export default function Finance() {
               </tr>
             </thead>
             <tbody>
-              {budgetRequests.length === 0 && (
+              {financeLoading && (
+                <tr>
+                  <td colSpan={5} className="py-8 text-center text-(--text-secondary)">
+                    Loading budget requests...
+                  </td>
+                </tr>
+              )}
+              {!financeLoading && budgetRequests.length === 0 && (
                 <tr>
                   <td
                     colSpan={5}
@@ -449,17 +466,6 @@ export default function Finance() {
                     ) : (
                       <div className="flex items-center justify-end gap-1.5">
                         {STATUS_BADGE[r.status]}
-                        {reversible[r.id] === "budget" && (
-                          <button
-                            type="button"
-                            className="row-revert"
-                            title="Revert to pending"
-                            aria-label={`Revert ${r.purpose} to pending`}
-                            onClick={() => revertRequest(r)}
-                          >
-                            <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
-                          </button>
-                        )}
                       </div>
                     )}
                   </td>

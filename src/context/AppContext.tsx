@@ -7,6 +7,18 @@ import {
   useState,
   ReactNode,
 } from "react"
+import { fetchInventory } from "../lib/inventoryApi"
+import { fetchFinance } from "../lib/financeApi"
+import { fetchMarketing } from "../lib/marketingApi"
+import {
+  fetchNotifications,
+  markAllNotificationsReadOnServer,
+  markNotificationReadOnServer,
+} from "../lib/notificationApi"
+import {
+  fetchNotificationPreferences,
+  saveNotificationPreferences as saveNotificationPreferencesOnServer,
+} from "../lib/notificationPreferencesApi"
 
 export type Role = "admin" | "finance_staff" | "inventory_staff" | "marketing_staff" | "accounting_staff"
 export type Department = "Finance" | "Inventory" | "Marketing" | "Accounting"
@@ -131,16 +143,26 @@ interface AppState {
   currentUser: User | null
   transactions: Transaction[]
   budgetRequests: BudgetRequest[]
+  financeLoading: boolean
+  financeError: string | null
   stockItems: StockItem[]
   stockLogs: StockLog[]
+  stockLoading: boolean
+  stockError: string | null
   campaigns: Campaign[]
   leads: Lead[]
+  marketingLoading: boolean
+  marketingError: string | null
   notifications: Notification[]
+  notificationsLoading: boolean
+  notificationsError: string | null
   activePage: string
   sidebarOpen: boolean
   theme: Theme
   themePreference: Theme | null
   notificationPreferences: NotificationPreferences
+  notificationPreferencesLoading: boolean
+  notificationPreferencesError: string | null
 }
 
 interface AppActions {
@@ -148,19 +170,20 @@ interface AppActions {
   setActivePage: (page: string) => void
   setSidebarOpen: (open: boolean) => void
   addTransaction: (t: Omit<Transaction, "id">) => string
-  addBudgetRequest: (r: Omit<BudgetRequest, "id">) => void
+  addPersistedTransaction: (t: Transaction) => void
+  addBudgetRequest: (r: BudgetRequest) => void
   updateBudgetRequest: (
     id: string,
     status: "approved" | "rejected",
     txId?: string,
   ) => void
-  addStockItem: (item: Omit<StockItem, "id">) => void
+  addStockItem: (item: StockItem) => void
   updateStockItem: (id: string, updates: Partial<StockItem>) => void
   deleteStockItem: (id: string) => void
-  addStockLog: (log: Omit<StockLog, "id">) => void
-  addCampaign: (c: Omit<Campaign, "id">) => void
+  addStockLog: (log: StockLog, quantity: number) => void
+  addCampaign: (c: Campaign) => void
   updateCampaign: (id: string, updates: Partial<Campaign>) => void
-  addLead: (l: Omit<Lead, "id">) => void
+  addLead: (l: Lead) => void
   updateLead: (id: string, updates: Partial<Lead>) => void
   deleteTransaction: (id: string) => void
   /** Kind of the reversible session action recorded for each record id. */
@@ -170,11 +193,13 @@ interface AppActions {
   revertAction: (id: string) => boolean
   redirect: RecordRedirect | null
   setRedirect: (redirect: RecordRedirect | null) => void
-  markNotificationRead: (id: string) => void
-  markAllNotificationsRead: () => void
+  markNotificationRead: (id: string) => Promise<void>
+  markAllNotificationsRead: () => Promise<void>
   toggleTheme: () => void
   useSystemTheme: () => void
-  setNotificationPreferences: (preferences: NotificationPreferences) => void
+  setNotificationPreferences: (
+    preferences: NotificationPreferences,
+  ) => Promise<void>
 }
 
 const AppContext = createContext<AppState & AppActions | null>(null)
@@ -197,13 +222,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [currentUser, setCurrentUser] = useState<User | null>(null)
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [budgetRequests, setBudgetRequests] = useState<BudgetRequest[]>([])
+  const [financeLoading, setFinanceLoading] = useState(true)
+  const [financeError, setFinanceError] = useState<string | null>(null)
   const [stockItems, setStockItems] = useState<StockItem[]>([])
   const [stockLogs, setStockLogs] = useState<StockLog[]>([])
+  const [stockLoading, setStockLoading] = useState(false)
+  const [stockError, setStockError] = useState<string | null>(null)
   const [campaigns, setCampaigns] = useState<Campaign[]>([])
   const [leads, setLeads] = useState<Lead[]>([])
+  const [marketingLoading, setMarketingLoading] = useState(false)
+  const [marketingError, setMarketingError] = useState<string | null>(null)
   const [notifications, setNotifications] = useState<Notification[]>([])
-  const [notificationPreferences, setNotificationPreferences] =
+  const [notificationsLoading, setNotificationsLoading] = useState(false)
+  const [notificationsError, setNotificationsError] = useState<string | null>(null)
+  const [notificationPreferences, setNotificationPreferenceState] =
     useState<NotificationPreferences>(DEFAULT_NOTIFICATION_PREFERENCES)
+  const [notificationPreferencesLoading, setNotificationPreferencesLoading] =
+    useState(true)
+  const [notificationPreferencesError, setNotificationPreferencesError] =
+    useState<string | null>(null)
   const [activePage, setActivePage] = useState("Finance")
   const [sidebarOpen, setSidebarOpen] = useState(
     typeof window === "undefined" || window.innerWidth > 768,
@@ -216,12 +253,208 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const visibleNotifications = useMemo(
     () => {
       if (!currentUser) return []
-      return currentUser.role === "admin"
-        ? notifications
-        : notifications.filter((n) => n.department === currentUser.department)
+      return notifications.filter(
+        (notification) =>
+          notificationPreferences[notification.type] &&
+          (currentUser.role === "admin" ||
+            notification.department === currentUser.department),
+      )
     },
-    [notifications, currentUser],
+    [notifications, currentUser, notificationPreferences],
   )
+
+  const refreshNotifications = () => {
+    void fetchNotifications()
+      .then(setNotifications)
+      .catch((error: unknown) => {
+        setNotificationsError(
+          error instanceof Error ? error.message : "Unable to load notifications",
+        )
+      })
+  }
+
+  useEffect(() => {
+    let active = true
+    const hasInventoryAccess =
+      currentUser?.role === "admin" || currentUser?.role === "inventory_staff"
+
+    if (!hasInventoryAccess) {
+      setStockItems([])
+      setStockLogs([])
+      setStockError(null)
+      setStockLoading(false)
+      return () => {
+        active = false
+      }
+    }
+
+    setStockLoading(true)
+    setStockError(null)
+    fetchInventory()
+      .then(({ items, logs }) => {
+        if (!active) return
+        setStockItems(items)
+        setStockLogs(logs)
+      })
+      .catch((error: unknown) => {
+        if (!active) return
+        setStockError(
+          error instanceof Error ? error.message : "Unable to load inventory",
+        )
+      })
+      .finally(() => {
+        if (active) setStockLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [currentUser?.id, currentUser?.role])
+
+  useEffect(() => {
+    let active = true
+    if (!currentUser) {
+      setNotificationPreferenceState(DEFAULT_NOTIFICATION_PREFERENCES)
+      setNotificationPreferencesError(null)
+      setNotificationPreferencesLoading(false)
+      return () => {
+        active = false
+      }
+    }
+
+    setNotificationPreferencesLoading(true)
+    setNotificationPreferencesError(null)
+    fetchNotificationPreferences()
+      .then((preferences) => {
+        if (active) setNotificationPreferenceState(preferences)
+      })
+      .catch((error: unknown) => {
+        if (!active) return
+        setNotificationPreferenceState(DEFAULT_NOTIFICATION_PREFERENCES)
+        setNotificationPreferencesError(
+          error instanceof Error
+            ? error.message
+            : "Unable to load notification preferences",
+        )
+      })
+      .finally(() => {
+        if (active) setNotificationPreferencesLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [currentUser?.id])
+
+  useEffect(() => {
+    let active = true
+    if (!currentUser) {
+      setNotifications([])
+      setNotificationsError(null)
+      setNotificationsLoading(false)
+      return () => {
+        active = false
+      }
+    }
+
+    setNotificationsLoading(true)
+    setNotificationsError(null)
+    fetchNotifications()
+      .then((loadedNotifications) => {
+        if (active) setNotifications(loadedNotifications)
+      })
+      .catch((error: unknown) => {
+        if (!active) return
+        setNotificationsError(
+          error instanceof Error ? error.message : "Unable to load notifications",
+        )
+      })
+      .finally(() => {
+        if (active) setNotificationsLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [currentUser?.id, currentUser?.role])
+
+  useEffect(() => {
+    let active = true
+    const hasMarketingAccess =
+      currentUser?.role === "admin" || currentUser?.role === "marketing_staff"
+
+    if (!hasMarketingAccess) {
+      setCampaigns([])
+      setLeads([])
+      setMarketingError(null)
+      setMarketingLoading(false)
+      return () => {
+        active = false
+      }
+    }
+
+    setMarketingLoading(true)
+    setMarketingError(null)
+    fetchMarketing()
+      .then(({ campaigns: loadedCampaigns, leads: loadedLeads }) => {
+        if (!active) return
+        setCampaigns(loadedCampaigns)
+        setLeads(loadedLeads)
+      })
+      .catch((error: unknown) => {
+        if (!active) return
+        setMarketingError(
+          error instanceof Error ? error.message : "Unable to load marketing records",
+        )
+      })
+      .finally(() => {
+        if (active) setMarketingLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [currentUser?.id, currentUser?.role])
+
+  useEffect(() => {
+    let active = true
+    const hasFinanceAccess =
+      currentUser?.role === "admin" ||
+      currentUser?.role === "finance_staff" ||
+      currentUser?.role === "accounting_staff"
+
+    if (!hasFinanceAccess) {
+      setTransactions([])
+      setBudgetRequests([])
+      setFinanceError(null)
+      setFinanceLoading(false)
+      return () => {
+        active = false
+      }
+    }
+
+    setFinanceLoading(true)
+    setFinanceError(null)
+    fetchFinance()
+      .then(({ transactions: loadedTransactions, budgetRequests: loadedRequests }) => {
+        if (!active) return
+        setTransactions(loadedTransactions)
+        setBudgetRequests(loadedRequests)
+      })
+      .catch((error: unknown) => {
+        if (!active) return
+        setFinanceError(
+          error instanceof Error ? error.message : "Unable to load finance records",
+        )
+      })
+      .finally(() => {
+        if (active) setFinanceLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [currentUser?.id, currentUser?.role])
 
   useEffect(() => {
     if (!currentUser) return
@@ -266,20 +499,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return id
   }
 
-  const addBudgetRequest = (r: Omit<BudgetRequest, "id">) => {
-    const id = "br" + uid()
-    setBudgetRequests((prev) => [{ ...r, id }, ...prev])
-    const notif: Notification = {
-      id: "n" + uid(),
-      department: "Finance",
-      type: "budget",
-      message: `${r.fromDept} submitted a budget request for $${r.amount.toLocaleString()} — ${r.purpose}`,
-      read: false,
-      date: new Date().toISOString(),
-    }
-    if (notificationPreferences.budget) {
-      setNotifications((prev) => [notif, ...prev])
-    }
+  const addPersistedTransaction = (transaction: Transaction) => {
+    setTransactions((previous) => [transaction, ...previous])
+  }
+
+  const addBudgetRequest = (r: BudgetRequest) => {
+    setBudgetRequests((prev) => [r, ...prev])
+    refreshNotifications()
   }
 
   const updateBudgetRequest = (
@@ -292,33 +518,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
         r.id === id ? { ...r, status, linkedTransactionId: txId } : r,
       ),
     )
+    refreshNotifications()
   }
 
-  const addStockItem = (item: Omit<StockItem, "id">) => {
-    setStockItems((prev) => [...prev, { ...item, id: "s" + uid() }])
+  const addStockItem = (item: StockItem) => {
+    setStockItems((prev) => [...prev, item])
   }
 
   const updateStockItem = (id: string, updates: Partial<StockItem>) => {
     setStockItems((previous) =>
-      previous.map((item) => {
-        if (item.id !== id) return item
-        const next = { ...item, ...updates }
-        if (item.quantity >= item.threshold && next.quantity < next.threshold) {
-          const notification: Notification = {
-            id: "n" + uid(),
-            department: "Inventory",
-            type: "stock",
-            message: `Low stock alert: ${item.name} — ${next.quantity} units remaining (threshold: ${next.threshold})`,
-            read: false,
-            date: new Date().toISOString(),
-          }
-          if (notificationPreferences.stock) {
-            setNotifications((current) => [notification, ...current])
-          }
-        }
-        return next
-      }),
+      previous.map((item) => (item.id === id ? { ...item, ...updates } : item)),
     )
+    refreshNotifications()
   }
 
   const deleteStockItem = (id: string) => {
@@ -396,18 +607,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (redirect && activePage !== redirect.page) setRedirect(null)
   }, [activePage, redirect])
 
-  const addStockLog = (log: Omit<StockLog, "id">) => {
-    const item = stockItems.find((candidate) => candidate.id === log.itemId)
-    if (!item) return
-    const nextQuantity =
-      item.quantity + (log.direction === "in" ? log.qty : -log.qty)
-    if (nextQuantity < 0) return
-    setStockLogs((previous) => [{ ...log, id: "sl" + uid() }, ...previous])
-    updateStockItem(log.itemId, { quantity: nextQuantity })
+  const addStockLog = (log: StockLog, quantity: number) => {
+    setStockLogs((previous) => [log, ...previous])
+    updateStockItem(log.itemId, { quantity })
   }
 
-  const addCampaign = (c: Omit<Campaign, "id">) => {
-    setCampaigns((prev) => [...prev, { ...c, id: "c" + uid() }])
+  const addCampaign = (c: Campaign) => {
+    setCampaigns((prev) => [...prev, c])
   }
 
   const updateCampaign = (id: string, updates: Partial<Campaign>) => {
@@ -416,20 +622,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     )
   }
 
-  const addLead = (l: Omit<Lead, "id">) => {
-    const id = "l" + uid()
-    setLeads((prev) => [{ ...l, id }, ...prev])
-    const notif: Notification = {
-      id: "n" + uid(),
-      department: "Marketing",
-      type: "lead",
-      message: `New lead: ${l.name} from ${l.company}`,
-      read: false,
-      date: new Date().toISOString(),
-    }
-    if (notificationPreferences.lead) {
-      setNotifications((prev) => [notif, ...prev])
-    }
+  const addLead = (l: Lead) => {
+    setLeads((prev) => [l, ...prev])
+    refreshNotifications()
   }
 
   const updateLead = (id: string, updates: Partial<Lead>) => {
@@ -438,13 +633,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     )
   }
 
-  const markNotificationRead = (id: string) => {
+  const markNotificationRead = async (id: string) => {
+    await markNotificationReadOnServer(id)
     setNotifications((prev) =>
       prev.map((n) => (n.id === id ? { ...n, read: true } : n)),
     )
   }
 
-  const markAllNotificationsRead = () => {
+  const markAllNotificationsRead = async () => {
+    await markAllNotificationsReadOnServer()
     const visibleIds = new Set(visibleNotifications.map((n) => n.id))
     setNotifications((prev) =>
       prev.map((n) => (visibleIds.has(n.id) ? { ...n, read: true } : n)),
@@ -457,26 +654,45 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const useSystemTheme = () => setThemePreference(null)
 
+  const setNotificationPreferences = async (
+    preferences: NotificationPreferences,
+  ) => {
+    const savedPreferences = await saveNotificationPreferencesOnServer(preferences)
+    setNotificationPreferenceState(savedPreferences)
+    setNotificationPreferencesError(null)
+  }
+
   return (
     <AppContext.Provider
       value={{
         currentUser,
         transactions,
         budgetRequests,
+        financeLoading,
+        financeError,
         stockItems,
         stockLogs,
+        stockLoading,
+        stockError,
         campaigns,
         leads,
+        marketingLoading,
+        marketingError,
         notifications: visibleNotifications,
+        notificationsLoading,
+        notificationsError,
         activePage,
         sidebarOpen,
         theme,
         themePreference,
         notificationPreferences,
+        notificationPreferencesLoading,
+        notificationPreferencesError,
         setCurrentUser,
         setActivePage,
         setSidebarOpen,
         addTransaction,
+        addPersistedTransaction,
         addBudgetRequest,
         updateBudgetRequest,
         addStockItem,

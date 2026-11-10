@@ -1,5 +1,4 @@
 import { useState } from "react"
-import { RotateCcw } from "lucide-react"
 import { useApp, Campaign, Lead } from "../context/AppContext"
 import StatCard from "../components/ui/StatCard"
 import GlassCard from "../components/ui/GlassCard"
@@ -14,6 +13,14 @@ import Textarea from "../components/ui/Textarea"
 import InlineMessage from "../components/ui/InlineMessage"
 import RedirectBar from "../components/ui/RedirectBar"
 import { useToast } from "../components/ui/Toast"
+import {
+  convertLead as convertLeadRecord,
+  createCampaign,
+  createLead,
+  createBudgetRequest,
+  markLeadContacted,
+  updateCampaignRecord,
+} from "../lib/marketingApi"
 
 function formatMoney(n: number) {
   return (
@@ -52,15 +59,14 @@ export default function Marketing() {
   const {
     campaigns,
     leads,
+    marketingLoading,
+    marketingError,
     addCampaign,
     updateCampaign,
     addLead,
     updateLead,
-    addTransaction,
+    addPersistedTransaction,
     addBudgetRequest,
-    reversible,
-    rememberAction,
-    revertAction,
     redirect,
   } = useApp()
   const toast = useToast()
@@ -107,7 +113,7 @@ export default function Marketing() {
   const pipelineValue =
     leads.filter((l) => l.status !== "converted").length * 8500
 
-  function saveCampaign() {
+  async function saveCampaign() {
     const budget = Number(campaignForm.budget)
     const spent = Number(campaignForm.spent)
     if (!campaignForm.name.trim()) {
@@ -143,21 +149,23 @@ export default function Marketing() {
       endDate: campaignForm.endDate,
       channel: campaignForm.channel,
     }
-    if (campaignModal.editing) {
-      const previous = campaignModal.editing
-      updateCampaign(previous.id, data)
-      rememberAction(previous.id, { kind: "campaign", label: previous.name, snapshot: previous })
-      toast({
-        key: previous.id,
-        message: `Saved changes to ${data.name}`,
-        onUndo: () => revertAction(previous.id),
-      })
-    } else {
-      addCampaign(data)
-      toast({ message: "Campaign created", detail: `${data.name} · ${data.channel}` })
+    try {
+      if (campaignModal.editing) {
+        const saved = await updateCampaignRecord(campaignModal.editing.id, data)
+        updateCampaign(saved.id, saved)
+        toast({ message: `Saved changes to ${saved.name}` })
+      } else {
+        const created = await createCampaign(data)
+        addCampaign(created)
+        toast({ message: "Campaign created", detail: `${created.name} · ${created.channel}` })
+      }
+      setCampaignModal({ open: false })
+      setFormError("")
+    } catch (error) {
+      setFormError(
+        error instanceof Error ? error.message : "Unable to save campaign",
+      )
     }
-    setCampaignModal({ open: false })
-    setFormError("")
   }
 
   function openEditCampaign(c: Campaign) {
@@ -188,7 +196,7 @@ export default function Marketing() {
     setCampaignModal({ open: true })
   }
 
-  function convertLead() {
+  async function convertLead() {
     if (!convertModal.lead) return
     const lead = convertModal.lead
     const val = Number(dealValue)
@@ -196,54 +204,38 @@ export default function Marketing() {
       setFormError("Enter a deal value greater than zero.")
       return
     }
-    updateLead(lead.id, {
-      status: "converted",
-      dealValue: val,
-      convertedDate: new Date().toISOString().split("T")[0],
-    })
-    const txId = addTransaction({
-      type: "income",
-      amount: val,
-      description: `Deal Closed: ${lead.name} (${lead.company})`,
-      category: "Sales",
-      date: new Date().toISOString().split("T")[0],
-      department: "Marketing",
-      status: "completed",
-    })
-    rememberAction(lead.id, { kind: "lead", label: lead.name, snapshot: lead, txId })
-    setConvertModal({ open: false })
-    setDealValue("")
-    setFormError("")
-    toast({
-      key: lead.id,
-      message: `Converted: ${lead.name}`,
-      detail: `${formatMoney(val)} income recorded in Finance`,
-      onUndo: () => revertAction(lead.id),
-    })
+    try {
+      const result = await convertLeadRecord(lead.id, val)
+      updateLead(lead.id, result.lead)
+      addPersistedTransaction(result.transaction)
+      setConvertModal({ open: false })
+      setDealValue("")
+      setFormError("")
+      toast({
+        message: `Converted: ${lead.name}`,
+        detail: `${formatMoney(val)} income recorded in Finance`,
+      })
+    } catch (error) {
+      setFormError(
+        error instanceof Error ? error.message : "Unable to convert lead",
+      )
+    }
   }
 
-  function markContacted(lead: Lead) {
-    updateLead(lead.id, { status: "contacted" })
-    rememberAction(lead.id, { kind: "lead", label: lead.name, snapshot: lead })
-    toast({
-      key: lead.id,
-      message: `Marked as contacted: ${lead.name}`,
-      onUndo: () => revertAction(lead.id),
-    })
+  async function markContacted(lead: Lead) {
+    try {
+      const updated = await markLeadContacted(lead.id)
+      updateLead(lead.id, updated)
+      toast({ message: `Marked as contacted: ${lead.name}` })
+    } catch (error) {
+      toast({
+        message: error instanceof Error ? error.message : "Unable to update lead",
+        tone: "danger",
+      })
+    }
   }
 
-  function revertLead(lead: Lead) {
-    if (!revertAction(lead.id)) return
-    toast({
-      key: lead.id,
-      message: "Conversion reverted",
-      detail: `${lead.name} is back to contacted; the deal income was removed`,
-      tone: "info",
-      duration: 3000,
-    })
-  }
-
-  function saveNewLead() {
+  async function saveNewLead() {
     if (!leadForm.name.trim()) {
       setFormError("Lead name is required.")
       return
@@ -260,45 +252,60 @@ export default function Marketing() {
       setFormError("Select a campaign.")
       return
     }
-    addLead({
-      ...leadForm,
-      status: "new",
-      date: new Date().toISOString().split("T")[0],
-    })
-    setAddLeadModal(false)
-    setLeadForm({
-      name: "",
-      company: "",
-      email: "",
-      campaignId: campaigns[0]?.id || "",
-    })
-    setFormError("")
-    toast({ message: "Lead added", detail: `${leadForm.name} · ${leadForm.company}` })
+    try {
+      const lead = await createLead({
+        ...leadForm,
+        status: "new",
+        date: new Date().toISOString().split("T")[0],
+      })
+      addLead(lead)
+      setAddLeadModal(false)
+      setLeadForm({
+        name: "",
+        company: "",
+        email: "",
+        campaignId: campaigns[0]?.id || "",
+      })
+      setFormError("")
+      toast({ message: "Lead added", detail: `${lead.name} · ${lead.company}` })
+    } catch (error) {
+      setFormError(
+        error instanceof Error ? error.message : "Unable to add lead",
+      )
+    }
   }
 
-  function submitBudget() {
+  async function submitBudget() {
     const amt = Number(budgetForm.amount)
     if (isNaN(amt) || amt <= 0) {
       setFormError("Enter an amount greater than zero.")
       return
     }
     const campaign = campaigns.find((c) => c.id === budgetForm.campaignId)
-    addBudgetRequest({
-      fromDept: "Marketing",
-      amount: amt,
-      purpose: "Campaign Funding",
-      description:
-        budgetForm.description || `Funding for ${campaign?.name || "campaign"}`,
-      status: "pending",
-      date: new Date().toISOString().split("T")[0],
-    })
-    setBudgetModal(false)
-    setBudgetForm({ amount: "", campaignId: "", description: "" })
-    setFormError("")
-    toast({
-      message: "Budget request submitted to Finance",
-      detail: `${formatMoney(amt)} · Campaign Funding`,
-    })
+    try {
+      const request = await createBudgetRequest({
+        fromDept: "Marketing",
+        amount: amt,
+        purpose: "Campaign Funding",
+        description:
+          budgetForm.description || `Funding for ${campaign?.name || "campaign"}`,
+        status: "pending",
+        date: new Date().toISOString().split("T")[0],
+        campaignId: budgetForm.campaignId || undefined,
+      })
+      addBudgetRequest(request)
+      setBudgetModal(false)
+      setBudgetForm({ amount: "", campaignId: "", description: "" })
+      setFormError("")
+      toast({
+        message: "Budget request submitted to Finance",
+        detail: `${formatMoney(amt)} · Campaign Funding`,
+      })
+    } catch (error) {
+      setFormError(
+        error instanceof Error ? error.message : "Unable to submit budget request",
+      )
+    }
   }
 
   const getCampaignName = (id: string) =>
@@ -307,6 +314,7 @@ export default function Marketing() {
   return (
     <div className="page-stack">
       <RedirectBar />
+      {marketingError && <InlineMessage tone="danger">{marketingError}</InlineMessage>}
       {/* KPI Row */}
       <div className="kpi-grid">
         <StatCard
@@ -386,7 +394,14 @@ export default function Marketing() {
               </tr>
             </thead>
             <tbody>
-              {campaigns.length === 0 && (
+              {marketingLoading && (
+                <tr>
+                  <td colSpan={6} className="py-10 text-center text-(--text-secondary)">
+                    Loading campaigns...
+                  </td>
+                </tr>
+              )}
+              {!marketingLoading && campaigns.length === 0 && (
                 <tr>
                   <td
                     colSpan={6}
@@ -503,7 +518,14 @@ export default function Marketing() {
               </tr>
             </thead>
             <tbody>
-              {leads.length === 0 && (
+              {marketingLoading && (
+                <tr>
+                  <td colSpan={6} className="py-10 text-center text-(--text-secondary)">
+                    Loading leads...
+                  </td>
+                </tr>
+              )}
+              {!marketingLoading && leads.length === 0 && (
                 <tr>
                   <td
                     colSpan={6}
@@ -570,17 +592,6 @@ export default function Marketing() {
                       >
                         Convert
                       </Button>
-                    )}
-                    {l.status === "converted" && reversible[l.id] === "lead" && (
-                      <button
-                        type="button"
-                        className="row-revert"
-                        title="Revert conversion"
-                        aria-label={`Revert conversion of ${l.name}`}
-                        onClick={() => revertLead(l)}
-                      >
-                        <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
-                      </button>
                     )}
                   </td>
                 </tr>

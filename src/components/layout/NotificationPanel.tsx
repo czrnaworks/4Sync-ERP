@@ -5,6 +5,7 @@ import { resolveNotificationTarget } from "../../lib/notificationTarget"
 import useRecordNavigation from "../../hooks/useRecordNavigation"
 import DateText from "../ui/DateText"
 import ScrollArea from "../ui/ScrollArea"
+import { useToast } from "../ui/Toast"
 
 const TYPE_LABEL: Record<Notification["type"], string> = {
   stock: "S",
@@ -14,10 +15,10 @@ const TYPE_LABEL: Record<Notification["type"], string> = {
 }
 
 const TYPE_COLOR: Record<Notification["type"], string> = {
-  stock: "bg-[var(--warning-bg)] text-[var(--warning)]",
-  budget: "bg-[var(--purple-bg)] text-[var(--purple)]",
-  lead: "bg-[var(--primary)]/14 text-[var(--primary)]",
-  system: "bg-[var(--sidebar-hover)] text-[var(--text-secondary)]",
+  stock: "bg-(--warning-bg) text-(--warning)",
+  budget: "bg-(--purple-bg) text-(--purple)",
+  lead: "bg-(--primary)/14 text-(--primary)",
+  system: "bg-(--sidebar-hover) text-(--text-secondary)",
 }
 
 interface NotificationPanelProps {
@@ -34,6 +35,8 @@ export default function NotificationPanel({
 }: NotificationPanelProps) {
   const {
     notifications,
+    notificationsLoading,
+    notificationsError,
     markNotificationRead,
     markAllNotificationsRead,
     currentUser,
@@ -45,6 +48,7 @@ export default function NotificationPanel({
   } = useAuthenticatedApp()
   const panelRef = useRef<HTMLDivElement>(null)
   const openRecord = useRecordNavigation()
+  const toast = useToast()
   const unread = notifications.filter((n) => !n.read).length
   const targetData = {
     role: currentUser.role,
@@ -75,11 +79,31 @@ export default function NotificationPanel({
     }
   }, [onClose])
 
-  function openNotification(notification: Notification) {
-    markNotificationRead(notification.id)
+  async function openNotification(notification: Notification) {
+    try {
+      await markNotificationRead(notification.id)
+    } catch (error) {
+      toast({
+        message:
+          error instanceof Error ? error.message : "Unable to mark notification read",
+        tone: "danger",
+      })
+    }
     onClose()
     const target = resolveNotificationTarget(notification, targetData)
     if (target) openRecord(target)
+  }
+
+  async function markAllRead() {
+    try {
+      await markAllNotificationsRead()
+    } catch (error) {
+      toast({
+        message:
+          error instanceof Error ? error.message : "Unable to mark notifications read",
+        tone: "danger",
+      })
+    }
   }
 
   return (
@@ -97,7 +121,7 @@ export default function NotificationPanel({
       >
         <div className="notification-dropdown-head">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="truncate text-[15px] font-semibold text-[var(--text)]">
+            <span className="truncate text-[15px] font-semibold text-(--text)">
               Notifications
             </span>
             {unread > 0 && (
@@ -116,8 +140,8 @@ export default function NotificationPanel({
             {unread > 0 && (
               <button
                 type="button"
-                onClick={markAllNotificationsRead}
-                className="h-7 cursor-pointer rounded-[8px] px-2.5 text-[12px] font-semibold text-[var(--primary)] transition-colors hover:bg-[var(--primary)]/8 hover:text-[var(--primary-hover)]"
+                onClick={() => void markAllRead()}
+                className="h-7 cursor-pointer rounded-lg px-2.5 text-[12px] font-semibold text-(--primary) transition-colors hover:bg-(--primary)/8 hover:text-(--primary-hover)"
               >
                 Mark all read
               </button>
@@ -126,7 +150,7 @@ export default function NotificationPanel({
               type="button"
               onClick={() => onClose(true)}
               aria-label="Close notifications"
-              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-[8px] text-xl leading-none text-[var(--text-muted)] transition-colors hover:bg-[var(--sidebar-hover)] hover:text-[var(--text)]"
+              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-xl leading-none text-(--text-muted) transition-colors hover:bg-(--sidebar-hover) hover:text-(--text)"
             >
               ×
             </button>
@@ -134,9 +158,17 @@ export default function NotificationPanel({
         </div>
 
         <ScrollArea fill={false} className="notification-list">
-          {notifications.length === 0 ? (
+          {notificationsError ? (
+            <div className="px-4 py-8 text-center text-sm text-(--danger)" role="alert">
+              {notificationsError}
+            </div>
+          ) : notificationsLoading ? (
+            <div className="px-4 py-8 text-center text-sm text-(--text-secondary)" role="status">
+              Loading notifications...
+            </div>
+          ) : notifications.length === 0 ? (
             <div className="flex flex-col items-center gap-2 py-10">
-              <p className="text-[14px] text-[var(--text-secondary)]">
+              <p className="text-[14px] text-(--text-secondary)">
                 No notifications
               </p>
             </div>
@@ -156,7 +188,7 @@ export default function NotificationPanel({
                 >
                   <span
                     aria-hidden="true"
-                    className={`mt-0.5 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-[8px] text-xs font-bold ${TYPE_COLOR[n.type]}`}
+                    className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${TYPE_COLOR[n.type]}`}
                   >
                     {TYPE_LABEL[n.type]}
                   </span>
@@ -164,13 +196,13 @@ export default function NotificationPanel({
                     <span
                       className={`clamp-2 text-[13px] leading-relaxed ${
                         n.read
-                          ? "text-[var(--text-secondary)]"
-                          : "font-medium text-[var(--text)]"
+                          ? "text-(--text-secondary)"
+                          : "font-medium text-(--text)"
                       }`}
                     >
                       {n.message}
                     </span>
-                    <span className="mt-1 flex min-w-0 items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+                    <span className="mt-1 flex min-w-0 items-center gap-1.5 text-[11px] text-(--text-muted)">
                       <DateText value={n.date} format="relative" />
                       {target && (
                         <>

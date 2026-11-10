@@ -10,6 +10,7 @@ import {
 import Button from "../components/ui/Button"
 import BrandLogo from "../components/ui/BrandLogo"
 import Input from "../components/ui/Input"
+import InlineMessage from "../components/ui/InlineMessage"
 
 const SYSTEM_NODES = [
   {
@@ -56,16 +57,28 @@ function OrbitMap({ compact = false }: { compact?: boolean }) {
 }
 
 interface LoginProps {
-  onLogin?: (email: string, password: string) => void
+  onLogin: (email: string, password: string) => Promise<void>
 }
 
 export default function Login({ onLogin }: LoginProps) {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    onLogin?.(email.trim(), password)
+    setError(null)
+    setIsSubmitting(true)
+    try {
+      await onLogin(email.trim(), password)
+    } catch (loginError) {
+      setError(
+        loginError instanceof Error ? loginError.message : "Unable to sign in.",
+      )
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -138,6 +151,12 @@ export default function Login({ onLogin }: LoginProps) {
                 </p>
               </div>
 
+              {error && (
+                <div className="mb-4">
+                  <InlineMessage tone="danger">{error}</InlineMessage>
+                </div>
+              )}
+
               <form className="flex flex-col gap-3 md:gap-4" onSubmit={submit}>
                 <Input
                   label="Email"
@@ -147,6 +166,7 @@ export default function Login({ onLogin }: LoginProps) {
                   autoComplete="email"
                   placeholder="name@company.com"
                   required
+                  disabled={isSubmitting}
                   className="login-input"
                 />
                 <Input
@@ -157,14 +177,16 @@ export default function Login({ onLogin }: LoginProps) {
                   autoComplete="current-password"
                   placeholder="Enter your password"
                   required
+                  disabled={isSubmitting}
                   className="login-input"
                 />
                 <Button
                   type="submit"
                   size="lg"
+                  disabled={isSubmitting}
                   className="login-submit w-full justify-between px-4 md:mt-2"
                 >
-                  <span>Enter workspace</span>
+                  <span>{isSubmitting ? "Signing in..." : "Enter workspace"}</span>
                   <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[color-mix(in_srgb,var(--page-accent-contrast)_12%,transparent)]">
                     <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
                   </span>

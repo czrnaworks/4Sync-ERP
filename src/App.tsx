@@ -10,6 +10,7 @@ import ProfileSettings from "./pages/ProfileSettings"
 import Overview from "./pages/Overview"
 import Login from "./pages/Login"
 import { ToastProvider } from "./components/ui/Toast"
+import { endSession, loginWithPassword, restoreSession } from "./lib/authApi"
 
 const GAP = 8
 const COLLAPSED_W = 68
@@ -83,8 +84,55 @@ function AppShell({ onSignOut }: { onSignOut: () => void }) {
 
 function AuthGate() {
   const { currentUser, setCurrentUser } = useApp()
-  if (!currentUser) return <Login />
-  return <AppShell onSignOut={() => setCurrentUser(null)} />
+  const [authReady, setAuthReady] = useState(false)
+
+  useEffect(() => {
+    let active = true
+
+    restoreSession()
+      .then((user) => {
+        if (active && user) setCurrentUser(user)
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (active) setAuthReady(true)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [setCurrentUser])
+
+  if (!authReady) {
+    return (
+      <main className="login-shell flex min-h-dvh items-center justify-center">
+        <p role="status" className="text-sm text-(--text-secondary)">
+          Checking your session...
+        </p>
+      </main>
+    )
+  }
+
+  if (!currentUser) {
+    return (
+      <Login
+        onLogin={async (email, password) => {
+          const user = await loginWithPassword(email, password)
+          setCurrentUser(user)
+        }}
+      />
+    )
+  }
+
+  const handleSignOut = () => {
+    void endSession()
+      .catch((error: unknown) => {
+        console.error("Could not end the server session", error)
+      })
+      .finally(() => setCurrentUser(null))
+  }
+
+  return <AppShell onSignOut={handleSignOut} />
 }
 
 export default function App() {

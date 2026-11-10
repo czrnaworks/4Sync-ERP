@@ -169,7 +169,13 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 }
 
 export default function Accounting() {
-  const { transactions, budgetRequests, redirect } = useApp()
+  const {
+    transactions,
+    budgetRequests,
+    financeLoading,
+    financeError,
+    redirect,
+  } = useApp()
 
   const [txDeptFilter, setTxDeptFilter] = useState<string>("all")
   const [budgetDeptFilter, setBudgetDeptFilter] = useState<string>("all")
@@ -216,6 +222,7 @@ export default function Accounting() {
   return (
     <div className="page-stack">
       <RedirectBar />
+      {financeError && <p role="alert" className="text-sm text-(--danger)">{financeError}</p>}
       {/* KPI Row */}
       <div className="kpi-grid">
         <StatCard
@@ -504,7 +511,14 @@ export default function Accounting() {
               </tr>
             </thead>
             <tbody>
-              {filteredTx.length === 0 && (
+              {financeLoading && (
+                <tr>
+                  <td colSpan={8} className="py-8 text-center text-(--text-secondary)">
+                    Loading transactions...
+                  </td>
+                </tr>
+              )}
+              {!financeLoading && filteredTx.length === 0 && (
                 <tr>
                   <td
                     colSpan={4}
@@ -603,7 +617,14 @@ export default function Accounting() {
               </tr>
             </thead>
             <tbody>
-              {filteredBudget.length === 0 && (
+              {financeLoading && (
+                <tr>
+                  <td colSpan={5} className="py-8 text-center text-(--text-secondary)">
+                    Loading budget requests...
+                  </td>
+                </tr>
+              )}
+              {!financeLoading && filteredBudget.length === 0 && (
                 <tr>
                   <td
                     colSpan={5}
