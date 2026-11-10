@@ -1,5 +1,6 @@
 import { useState } from "react"
-import { useApp, StockItem } from "../context/AppContext"
+import { RotateCcw } from "lucide-react"
+import { useApp, BudgetRequest, StockItem } from "../context/AppContext"
 import StatCard from "../components/ui/StatCard"
 import GlassCard from "../components/ui/GlassCard"
 import Badge from "../components/ui/Badge"
@@ -14,6 +15,14 @@ import InlineMessage from "../components/ui/InlineMessage"
 import ConfirmDialog from "../components/ui/ConfirmDialog"
 import RedirectBar from "../components/ui/RedirectBar"
 import { useToast } from "../components/ui/Toast"
+import BudgetAllocationCard from "../components/budget/BudgetAllocationCard"
+import RequestPipelineCard from "../components/budget/RequestPipelineCard"
+import RequestTimeline from "../components/budget/RequestTimeline"
+import {
+  getRequestStage,
+  REQUEST_STAGE_LABEL,
+  type RequestStage,
+} from "../lib/budget"
 
 const CATEGORIES = [
   "Cables",
@@ -45,6 +54,13 @@ const EMPTY_ITEM = {
   costPerUnit: "",
 }
 
+const STAGE_BADGE: Record<RequestStage, React.ReactNode> = {
+  pending: <Badge variant="warning">{REQUEST_STAGE_LABEL.pending}</Badge>,
+  approved: <Badge variant="info">{REQUEST_STAGE_LABEL.approved}</Badge>,
+  purchased: <Badge variant="success">{REQUEST_STAGE_LABEL.purchased}</Badge>,
+  rejected: <Badge variant="danger">{REQUEST_STAGE_LABEL.rejected}</Badge>,
+}
+
 export default function Inventory() {
   const {
     stockItems,
@@ -54,6 +70,10 @@ export default function Inventory() {
     deleteStockItem,
     addStockLog,
     addBudgetRequest,
+    budgetRequests,
+    transactions,
+    setBudgetRequestPurchased,
+    reversible,
     rememberAction,
     revertAction,
     redirect,
@@ -88,6 +108,33 @@ export default function Inventory() {
   )
   const recentLog = stockLogs[0]
   const categoryCount = new Set(stockItems.map((i) => i.category)).size
+  const myRequests = budgetRequests.filter((r) => r.fromDept === "Inventory")
+
+  function markPurchased(request: BudgetRequest) {
+    setBudgetRequestPurchased(request.id, new Date().toISOString().split("T")[0])
+    rememberAction(request.id, {
+      kind: "purchase",
+      label: request.purpose,
+      snapshot: request,
+    })
+    toast({
+      key: request.id,
+      message: `Marked purchased: ${request.purpose}`,
+      detail: `${formatMoney(request.amount)} of approved funds spent`,
+      onUndo: () => revertAction(request.id),
+    })
+  }
+
+  function undoPurchase(request: BudgetRequest) {
+    if (!revertAction(request.id)) return
+    toast({
+      key: request.id,
+      message: "Purchase undone",
+      detail: `${request.purpose} is back to approved`,
+      tone: "info",
+      duration: 3000,
+    })
+  }
 
   function openAdd() {
     setForm(EMPTY_ITEM)
@@ -396,6 +443,12 @@ export default function Inventory() {
         />
       </div>
 
+      {/* Budget transparency: quarterly allotment + request workflow */}
+      <div className="insight-grid">
+        <BudgetAllocationCard department="Inventory" tone="info" className="rise rise-1" />
+        <RequestPipelineCard department="Inventory" tone="warning" className="rise rise-2" />
+      </div>
+
       {/* Stock Items Table */}
       <GlassCard padding={false} className="section-rise section-1">
         <div className="card-section-header flex flex-wrap items-center justify-between gap-3">
@@ -520,8 +573,125 @@ export default function Inventory() {
         </ScrollArea>
       </GlassCard>
 
-      {/* Stock Movement Log */}
+      {/* Budget request history with the cross-department workflow */}
       <GlassCard padding={false} className="section-rise section-2">
+        <div className="card-section-header flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-[16px] font-semibold text-[var(--text)] leading-[22px]">
+              Budget Requests
+            </h2>
+            <p className="text-[12px] text-[var(--text-secondary)] mt-0.5">
+              {myRequests.length} requests · Pending Finance → Approved → Purchased
+            </p>
+          </div>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              setBudgetErr("")
+              setBudgetModal(true)
+            }}
+          >
+            New Request
+          </Button>
+        </div>
+        <RedirectBar section="inventory-budgets" />
+        <ScrollArea className="table-scroll" items=":scope > table > tbody > tr">
+          <table className="w-full text-xs" data-section="inventory-budgets">
+            <caption className="sr-only">Inventory budget request history</caption>
+            <thead>
+              <tr>
+                <th className="text-left">Request</th>
+                <th className="text-right">Amount</th>
+                <th className="text-left">Status</th>
+                <th className="text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {myRequests.length === 0 && (
+                <tr>
+                  <td
+                    colSpan={4}
+                    className="py-10 text-center text-[var(--text-secondary)]"
+                  >
+                    No budget requests yet. Submit one to Finance to get started.
+                  </td>
+                </tr>
+              )}
+              {myRequests.map((r) => {
+                const stage = getRequestStage(r)
+                const decidedDate = transactions.find(
+                  (t) => t.id === r.linkedTransactionId,
+                )?.date
+                return (
+                  <tr
+                    key={r.id}
+                    data-record-id={r.id}
+                    data-focused={redirect?.recordId === r.id || undefined}
+                    className="tr-hover"
+                  >
+                    <td data-m="main" className="min-w-[14rem]">
+                      <span className="cell-title clamp-title">{r.purpose}</span>
+                      <span className="cell-sub">
+                        <span className="id-text">{r.id.toUpperCase()}</span>
+                        {" · "}
+                        {r.description}
+                        <span className="m-only">
+                          {" · "}
+                          <DateText value={r.date} />
+                        </span>
+                      </span>
+                    </td>
+                    <td data-m="value" className="text-right font-semibold">
+                      {formatMoney(r.amount)}
+                    </td>
+                    <td data-m="status">
+                      <RequestTimeline
+                        request={r}
+                        decidedDate={decidedDate}
+                        className="d-only"
+                      />
+                      <span className="m-only">{STAGE_BADGE[stage]}</span>
+                    </td>
+                    <td data-m="action" className="text-right">
+                      {stage === "approved" && (
+                        <button
+                          type="button"
+                          className="table-action"
+                          onClick={() => markPurchased(r)}
+                          aria-label={`Mark ${r.purpose} as purchased`}
+                        >
+                          Mark purchased
+                        </button>
+                      )}
+                      {stage === "purchased" && reversible[r.id] === "purchase" && (
+                        <button
+                          type="button"
+                          className="row-revert"
+                          title="Undo purchase"
+                          aria-label={`Undo purchase of ${r.purpose}`}
+                          onClick={() => undoPurchase(r)}
+                        >
+                          <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                      {(stage === "pending" || stage === "rejected" ||
+                        (stage === "purchased" && reversible[r.id] !== "purchase")) && (
+                        <span className="d-only text-[11px] text-[var(--text-muted)]">
+                          {stage === "pending" ? "With Finance" : "—"}
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </ScrollArea>
+      </GlassCard>
+
+      {/* Stock Movement Log */}
+      <GlassCard padding={false} className="section-rise section-3">
         <div className="card-section-header">
           <div>
             <h2 className="text-[16px] font-semibold text-[var(--text)] leading-[22px]">

@@ -51,6 +51,8 @@ export interface BudgetRequest {
   status: "pending" | "approved" | "rejected"
   date: string
   linkedTransactionId?: string
+  /* Set once the requesting department confirms the approved funds were spent. */
+  purchasedDate?: string
 }
 
 export interface StockItem {
@@ -110,6 +112,7 @@ export interface Notification {
    (e.g. the transaction posted when a budget is approved or a lead converted). */
 export type ReversibleAction =
   | { kind: "budget"; label: string; snapshot: BudgetRequest; txId?: string }
+  | { kind: "purchase"; label: string; snapshot: BudgetRequest }
   | { kind: "lead"; label: string; snapshot: Lead; txId?: string }
   | { kind: "stock"; label: string; snapshot: StockItem; index: number }
   | { kind: "campaign"; label: string; snapshot: Campaign }
@@ -172,6 +175,48 @@ const USERS: User[] = [
 ]
 
 const SEED_TRANSACTIONS: Transaction[] = [
+  /* ── Oct 2026 ─────────────────────────────────────────────────── */
+  {
+    id: "t32",
+    type: "expense",
+    amount: 3400,
+    description: "Packing Supplies Restock",
+    category: "Equipment",
+    date: "2026-10-27",
+    department: "Inventory",
+    status: "completed",
+  },
+  {
+    id: "t31",
+    type: "expense",
+    amount: 2400,
+    description: "Quarter-Close Audit Support",
+    category: "Operations",
+    date: "2026-10-20",
+    department: "Accounting",
+    status: "completed",
+  },
+  {
+    id: "t30",
+    type: "expense",
+    amount: 7600,
+    description: "Q4 Paid Social Launch",
+    category: "Marketing",
+    date: "2026-10-14",
+    department: "Marketing",
+    status: "completed",
+  },
+  {
+    id: "t29",
+    type: "expense",
+    amount: 9800,
+    description: "Budget Approved: Stock Replenishment (Inventory)",
+    category: "Equipment",
+    date: "2026-10-06",
+    department: "Inventory",
+    status: "completed",
+    linkedBudgetRequestId: "br9",
+  },
   /* ── Sep 2026 ─────────────────────────────────────────────────── */
   {
     id: "t1",
@@ -464,6 +509,17 @@ const SEED_TRANSACTIONS: Transaction[] = [
 ]
 
 const SEED_BUDGET_REQUESTS: BudgetRequest[] = [
+  {
+    id: "br9",
+    fromDept: "Inventory",
+    amount: 9800,
+    purpose: "Stock Replenishment",
+    description: "Q4 restock of HDMI cables, adapters and surge protectors",
+    status: "approved",
+    date: "2026-10-02",
+    linkedTransactionId: "t29",
+    purchasedDate: "2026-10-09",
+  },
   {
     id: "br1",
     fromDept: "Inventory",
@@ -949,6 +1005,8 @@ interface AppActions {
     status: "approved" | "rejected",
     txId?: string,
   ) => void
+  /** Records (date) or clears (null) the purchase of an approved request. */
+  setBudgetRequestPurchased: (id: string, date: string | null) => void
   addStockItem: (item: Omit<StockItem, "id">) => void
   updateStockItem: (id: string, updates: Partial<StockItem>) => void
   deleteStockItem: (id: string) => void
@@ -984,7 +1042,12 @@ const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
 }
 
 /* Bump when seed records are added so saved sessions receive them once. */
-const SEED_REVISION = 2
+const SEED_REVISION = 3
+
+/* Records introduced in seed revision 3 (Q4 budget activity). Merged by id
+   only, so sessions that deleted older seed records don't get them back. */
+const SEED_R3_TRANSACTION_IDS = new Set(["t29", "t30", "t31", "t32"])
+const SEED_R3_BUDGET_REQUEST_IDS = new Set(["br9"])
 
 interface PersistedState {
   version: 1
@@ -1015,6 +1078,12 @@ function getSystemTheme(): Theme {
 function mergeMissing<T extends { id: string }>(saved: T[], seed: T[]): T[] {
   const ids = new Set(saved.map((item) => item.id))
   return [...saved, ...seed.filter((item) => !ids.has(item.id))]
+}
+
+/* Like mergeMissing, but places the new (newest-dated) records first. */
+function prependMissing<T extends { id: string }>(saved: T[], seed: T[]): T[] {
+  const ids = new Set(saved.map((item) => item.id))
+  return [...seed.filter((item) => !ids.has(item.id)), ...saved]
 }
 
 const byNewest = (a: Notification, b: Notification) =>
@@ -1056,9 +1125,9 @@ function loadPersistedState(): PersistedState {
     ) {
       return seed
     }
-    if ((value.seedRevision ?? 1) < SEED_REVISION) {
-      const listOr = <T,>(list: T[] | undefined, fallback: T[]) =>
-        Array.isArray(list) ? list : fallback
+    const listOr = <T,>(list: T[] | undefined, fallback: T[]) =>
+      Array.isArray(list) ? list : fallback
+    if ((value.seedRevision ?? 1) < 2) {
       value.budgetRequests = mergeMissing(
         listOr(value.budgetRequests, []),
         seed.budgetRequests,
@@ -1074,8 +1143,18 @@ function loadPersistedState(): PersistedState {
         listOr(value.notifications, []),
         seed.notifications,
       ).sort(byNewest)
-      value.seedRevision = SEED_REVISION
     }
+    if ((value.seedRevision ?? 1) < 3) {
+      value.transactions = prependMissing(
+        listOr(value.transactions, []),
+        seed.transactions.filter((t) => SEED_R3_TRANSACTION_IDS.has(t.id)),
+      )
+      value.budgetRequests = prependMissing(
+        listOr(value.budgetRequests, []),
+        seed.budgetRequests.filter((r) => SEED_R3_BUDGET_REQUEST_IDS.has(r.id)),
+      )
+    }
+    value.seedRevision = SEED_REVISION
     return {
       ...seed,
       ...value,
@@ -1248,6 +1327,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     )
   }
 
+  const setBudgetRequestPurchased = (id: string, date: string | null) => {
+    setBudgetRequests((prev) =>
+      prev.map((r) =>
+        r.id === id ? { ...r, purchasedDate: date ?? undefined } : r,
+      ),
+    )
+  }
+
   const addStockItem = (item: Omit<StockItem, "id">) => {
     setStockItems((prev) => [...prev, { ...item, id: "s" + uid() }])
   }
@@ -1334,6 +1421,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         break
       case "campaign":
         setCampaigns((prev) => replaceOrInsert(prev, action.snapshot))
+        break
+      case "purchase":
+        setBudgetRequests((prev) => replaceOrInsert(prev, action.snapshot))
         break
     }
     const { [id]: _reverted, ...rest } = reversibleRef.current
@@ -1454,6 +1544,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         addTransaction,
         addBudgetRequest,
         updateBudgetRequest,
+        setBudgetRequestPurchased,
         addStockItem,
         updateStockItem,
         deleteStockItem,

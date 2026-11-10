@@ -14,6 +14,8 @@ import Textarea from "../components/ui/Textarea"
 import InlineMessage from "../components/ui/InlineMessage"
 import RedirectBar from "../components/ui/RedirectBar"
 import { useToast } from "../components/ui/Toast"
+import BudgetAllocationCard from "../components/budget/BudgetAllocationCard"
+import CampaignRoiCard from "../components/budget/CampaignRoiCard"
 
 function formatMoney(n: number) {
   return (
@@ -340,6 +342,12 @@ export default function Marketing() {
           sub="est. open deals"
           className="rise rise-4"
         />
+      </div>
+
+      {/* Budget transparency + spend → Finance deal value */}
+      <div className="insight-grid">
+        <BudgetAllocationCard department="Marketing" tone="info" className="rise rise-1" />
+        <CampaignRoiCard tone="positive" className="rise rise-2" />
       </div>
 
       {/* Campaigns */}

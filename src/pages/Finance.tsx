@@ -14,6 +14,7 @@ import InlineMessage from "../components/ui/InlineMessage"
 import ConfirmDialog from "../components/ui/ConfirmDialog"
 import RedirectBar from "../components/ui/RedirectBar"
 import { useToast } from "../components/ui/Toast"
+import DepartmentAllocation from "../components/budget/DepartmentAllocation"
 
 const CATEGORIES = [
   "Sales",
@@ -232,8 +233,11 @@ export default function Finance() {
         />
       </div>
 
+      {/* Master budget view across departments */}
+      <DepartmentAllocation className="section-rise section-1" />
+
       {/* Transaction History */}
-      <GlassCard padding={false} className="section-rise section-1">
+      <GlassCard padding={false} className="section-rise section-2">
         <div className="card-section-header flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-[16px] font-semibold text-[var(--text)] leading-[22px]">
@@ -359,7 +363,7 @@ export default function Finance() {
       </GlassCard>
 
       {/* Budget Requests */}
-      <GlassCard padding={false} className="section-rise section-2">
+      <GlassCard padding={false} className="section-rise section-3">
         <div className="card-section-header flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-[16px] font-semibold text-[var(--text)] leading-[22px]">
