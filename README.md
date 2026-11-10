@@ -42,6 +42,5 @@ Authentication, Inventory, Finance, Marketing, Accounting reports, profile detai
 ## Project Files
 
 - `schema.sql`: MySQL schema and fictional sample data for a fresh database.
-- `notification_preferences.sql`: one-time migration for an existing database that does not yet have the preferences table.
 - `DATABASE_SETUP.md`: XAMPP, phpMyAdmin, API, and MySQL account setup instructions.
 - `src/`: React application source.
