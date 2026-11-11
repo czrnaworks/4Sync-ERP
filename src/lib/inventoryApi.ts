@@ -75,3 +75,18 @@ export async function createStockMovement(
     true,
   )
 }
+
+export async function saveBudgetPurchase(
+  requestId: string,
+  purchasedDate: string | null,
+): Promise<void> {
+  await apiRequest<{ requestId: string; purchasedDate: string | null }>(
+    "budget-purchase.php",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ requestId, purchasedDate }),
+    },
+    true,
+  )
+}

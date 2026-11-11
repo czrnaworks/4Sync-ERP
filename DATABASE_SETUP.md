@@ -12,7 +12,9 @@ These instructions are for a local Windows development setup using XAMPP. Keep A
 
 1. On the old PC, select `foursync` in phpMyAdmin and use **Export** to save the current database as an SQL file. This preserves records added after the project schema was first imported.
 2. On the new PC, start XAMPP, open phpMyAdmin, and use **Import** to load that exported SQL file.
-3. If the exported database does not contain `notification_preferences`, import `notification_preferences.sql` into `foursync` once.
+3. If the exported database does not contain these recent additions, run each applicable migration once from phpMyAdmin's Import tab:
+  - `notification_preferences.sql` creates per-user notification settings.
+  - `budget_purchased_date.sql` adds the purchase date to budget requests.
 
 Do not import `schema.sql` over an existing populated database. It is for a fresh database; use an export/import to move current data.
 

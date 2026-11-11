@@ -65,6 +65,7 @@ export interface BudgetRequest {
   status: "pending" | "approved" | "rejected"
   date: string
   linkedTransactionId?: string
+  purchasedDate?: string
 }
 
 export interface StockItem {
@@ -126,6 +127,7 @@ export interface Notification {
    (e.g. the transaction posted when a budget is approved or a lead converted). */
 export type ReversibleAction =
   | { kind: "budget"; label: string; snapshot: BudgetRequest; txId?: string }
+  | { kind: "purchase"; label: string; snapshot: BudgetRequest }
   | { kind: "lead"; label: string; snapshot: Lead; txId?: string }
   | { kind: "stock"; label: string; snapshot: StockItem; index: number }
   | { kind: "campaign"; label: string; snapshot: Campaign }
@@ -177,6 +179,7 @@ interface AppActions {
     status: "approved" | "rejected",
     txId?: string,
   ) => void
+  setBudgetRequestPurchased: (id: string, date: string | null) => void
   addStockItem: (item: StockItem) => void
   updateStockItem: (id: string, updates: Partial<StockItem>) => void
   deleteStockItem: (id: string) => void
@@ -421,7 +424,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const hasFinanceAccess =
       currentUser?.role === "admin" ||
       currentUser?.role === "finance_staff" ||
-      currentUser?.role === "accounting_staff"
+      currentUser?.role === "accounting_staff" ||
+      currentUser?.role === "inventory_staff" ||
+      currentUser?.role === "marketing_staff"
 
     if (!hasFinanceAccess) {
       setTransactions([])
@@ -521,6 +526,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     refreshNotifications()
   }
 
+  const setBudgetRequestPurchased = (id: string, date: string | null) => {
+    setBudgetRequests((previous) =>
+      previous.map((request) =>
+        request.id === id
+          ? { ...request, purchasedDate: date ?? undefined }
+          : request,
+      ),
+    )
+  }
+
   const addStockItem = (item: StockItem) => {
     setStockItems((prev) => [...prev, item])
   }
@@ -580,6 +595,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       case "budget":
         setBudgetRequests((prev) => replaceOrInsert(prev, action.snapshot))
         if (action.txId) deleteTransaction(action.txId)
+        break
+      case "purchase":
+        setBudgetRequests((prev) => replaceOrInsert(prev, action.snapshot))
         break
       case "lead":
         setLeads((prev) => replaceOrInsert(prev, action.snapshot))
@@ -695,6 +713,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         addPersistedTransaction,
         addBudgetRequest,
         updateBudgetRequest,
+        setBudgetRequestPurchased,
         addStockItem,
         updateStockItem,
         deleteStockItem,

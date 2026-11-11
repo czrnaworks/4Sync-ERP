@@ -13,6 +13,8 @@ import Textarea from "../components/ui/Textarea"
 import InlineMessage from "../components/ui/InlineMessage"
 import RedirectBar from "../components/ui/RedirectBar"
 import { useToast } from "../components/ui/Toast"
+import BudgetAllocationCard from "../components/budget/BudgetAllocationCard"
+import CampaignRoiCard from "../components/budget/CampaignRoiCard"
 import {
   convertLead as convertLeadRecord,
   createCampaign,
@@ -61,6 +63,8 @@ export default function Marketing() {
     leads,
     marketingLoading,
     marketingError,
+    financeLoading,
+    financeError,
     addCampaign,
     updateCampaign,
     addLead,
@@ -315,6 +319,7 @@ export default function Marketing() {
     <div className="page-stack">
       <RedirectBar />
       {marketingError && <InlineMessage tone="danger">{marketingError}</InlineMessage>}
+      {financeError && <InlineMessage tone="danger">{financeError}</InlineMessage>}
       {/* KPI Row */}
       <div className="kpi-grid">
         <StatCard
@@ -349,6 +354,17 @@ export default function Marketing() {
           className="rise rise-4"
         />
       </div>
+
+      {financeLoading ? (
+        <p role="status" className="text-sm text-(--text-secondary)">
+          Loading marketing budget...
+        </p>
+      ) : financeError ? null : (
+        <div className="insight-grid">
+          <BudgetAllocationCard department="Marketing" tone="info" className="rise rise-1" />
+          <CampaignRoiCard tone="positive" className="rise rise-2" />
+        </div>
+      )}
 
       {/* Campaigns */}
       <GlassCard padding={false} className="section-rise section-1">

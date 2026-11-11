@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { useApp, StockItem } from "../context/AppContext"
+import { useApp, BudgetRequest, StockItem } from "../context/AppContext"
 import StatCard from "../components/ui/StatCard"
 import GlassCard from "../components/ui/GlassCard"
 import Badge from "../components/ui/Badge"
@@ -21,6 +21,15 @@ import {
   updateInventoryItem,
 } from "../lib/inventoryApi"
 import { createBudgetRequest } from "../lib/marketingApi"
+import { saveBudgetPurchase } from "../lib/inventoryApi"
+import BudgetAllocationCard from "../components/budget/BudgetAllocationCard"
+import RequestPipelineCard from "../components/budget/RequestPipelineCard"
+import RequestTimeline from "../components/budget/RequestTimeline"
+import {
+  getRequestStage,
+  REQUEST_STAGE_LABEL,
+  type RequestStage,
+} from "../lib/budget"
 
 const CATEGORIES = [
   "Cables",
@@ -32,6 +41,13 @@ const CATEGORIES = [
   "Tools",
   "Other",
 ]
+
+const STAGE_BADGE: Record<RequestStage, React.ReactNode> = {
+  pending: <Badge variant="warning">{REQUEST_STAGE_LABEL.pending}</Badge>,
+  approved: <Badge variant="info">{REQUEST_STAGE_LABEL.approved}</Badge>,
+  purchased: <Badge variant="success">{REQUEST_STAGE_LABEL.purchased}</Badge>,
+  rejected: <Badge variant="danger">{REQUEST_STAGE_LABEL.rejected}</Badge>,
+}
 
 function formatMoney(n: number) {
   return (
@@ -59,11 +75,19 @@ export default function Inventory() {
     stockLogs,
     stockLoading,
     stockError,
+    transactions,
+    budgetRequests,
+    financeLoading,
+    financeError,
     addStockItem,
     updateStockItem,
     deleteStockItem,
     addStockLog,
     addBudgetRequest,
+    setBudgetRequestPurchased,
+    reversible,
+    rememberAction,
+    revertAction,
     redirect,
   } = useApp()
   const toast = useToast()
@@ -96,6 +120,49 @@ export default function Inventory() {
   )
   const recentLog = stockLogs[0]
   const categoryCount = new Set(stockItems.map((i) => i.category)).size
+  const myRequests = budgetRequests.filter(
+    (request) => request.fromDept === "Inventory",
+  )
+
+  async function markPurchased(request: BudgetRequest) {
+    const purchasedDate = new Date().toISOString().split("T")[0]
+    try {
+      await saveBudgetPurchase(request.id, purchasedDate)
+      setBudgetRequestPurchased(request.id, purchasedDate)
+      rememberAction(request.id, {
+        kind: "purchase",
+        label: request.purpose,
+        snapshot: request,
+      })
+      toast({
+        message: `Marked purchased: ${request.purpose}`,
+        detail: `${formatMoney(request.amount)} of approved funds spent`,
+      })
+    } catch (error) {
+      toast({
+        message: error instanceof Error ? error.message : "Unable to save purchase status",
+        tone: "danger",
+      })
+    }
+  }
+
+  async function undoPurchase(request: BudgetRequest) {
+    try {
+      await saveBudgetPurchase(request.id, null)
+      revertAction(request.id)
+      toast({
+        message: "Purchase undone",
+        detail: `${request.purpose} is back to approved`,
+        tone: "info",
+        duration: 3000,
+      })
+    } catch (error) {
+      toast({
+        message: error instanceof Error ? error.message : "Unable to undo purchase",
+        tone: "danger",
+      })
+    }
+  }
 
   function openAdd() {
     setForm(EMPTY_ITEM)
@@ -287,6 +354,7 @@ export default function Inventory() {
     <div className="page-stack">
       <RedirectBar />
       {stockError && <InlineMessage tone="danger">{stockError}</InlineMessage>}
+      {financeError && <InlineMessage tone="danger">{financeError}</InlineMessage>}
       {/* Budget request banner — always visible; amber tint when low stock */}
       <div
         className={`flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 p-4 rounded-[10px] rise rise-1 ${
@@ -418,6 +486,17 @@ export default function Inventory() {
         />
       </div>
 
+      {financeLoading ? (
+        <p role="status" className="text-sm text-(--text-secondary)">
+          Loading budget allocation...
+        </p>
+      ) : financeError ? null : (
+        <div className="insight-grid">
+          <BudgetAllocationCard department="Inventory" tone="info" className="rise rise-1" />
+          <RequestPipelineCard department="Inventory" tone="warning" className="rise rise-2" />
+        </div>
+      )}
+
       {/* Stock Items Table */}
       <GlassCard padding={false} className="section-rise section-1">
         <div className="card-section-header flex flex-wrap items-center justify-between gap-3">
@@ -544,6 +623,108 @@ export default function Inventory() {
                           Delete
                         </button>
                       </div>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </ScrollArea>
+      </GlassCard>
+
+      <GlassCard padding={false} className="section-rise section-2">
+        <div className="card-section-header flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-[16px] font-semibold text-(--text) leading-5.5">
+              Budget Requests
+            </h2>
+            <p className="text-[12px] text-(--text-secondary) mt-0.5">
+              {myRequests.length} requests · Pending Finance → Approved → Purchased
+            </p>
+          </div>
+          {!financeLoading && financeError === null && (
+            <span className="text-xs text-(--text-muted)">
+              Remaining budget is shown above
+            </span>
+          )}
+        </div>
+        <RedirectBar section="inventory-budgets" />
+        <ScrollArea className="table-scroll" items=":scope > table > tbody > tr">
+          <table className="w-full text-xs" data-section="inventory-budgets">
+            <caption className="sr-only">Inventory budget request history</caption>
+            <thead>
+              <tr>
+                <th className="text-left">Request</th>
+                <th className="text-right">Amount</th>
+                <th className="text-left">Status</th>
+                <th className="text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {financeLoading && (
+                <tr>
+                  <td colSpan={4} className="py-10 text-center text-(--text-secondary)">
+                    Loading budget requests...
+                  </td>
+                </tr>
+              )}
+              {!financeLoading && myRequests.length === 0 && (
+                <tr>
+                  <td colSpan={4} className="py-10 text-center text-(--text-secondary)">
+                    No budget requests yet. Submit one to Finance to get started.
+                  </td>
+                </tr>
+              )}
+              {myRequests.map((request) => {
+                const stage = getRequestStage(request)
+                const decidedDate = transactions.find(
+                  (transaction) => transaction.id === request.linkedTransactionId,
+                )?.date
+                return (
+                  <tr key={request.id} data-record-id={request.id} className="tr-hover">
+                    <td data-m="main" className="min-w-[14rem]">
+                      <span className="cell-title clamp-title">{request.purpose}</span>
+                      <span className="cell-sub">
+                        <span className="id-text">{request.id.toUpperCase()}</span>
+                        {" · "}{request.description}
+                        <span className="m-only">{" · "}<DateText value={request.date} /></span>
+                      </span>
+                    </td>
+                    <td data-m="value" className="text-right font-semibold">
+                      {formatMoney(request.amount)}
+                    </td>
+                    <td data-m="status">
+                      <RequestTimeline request={request} decidedDate={decidedDate} className="d-only" />
+                      <span className="m-only">{STAGE_BADGE[stage]}</span>
+                    </td>
+                    <td data-m="action" className="text-right">
+                      {stage === "approved" && (
+                        <button
+                          type="button"
+                          className="table-action"
+                          onClick={() => void markPurchased(request)}
+                          aria-label={`Mark ${request.purpose} as purchased`}
+                        >
+                          Mark purchased
+                        </button>
+                      )}
+                      {stage === "purchased" && reversible[request.id] === "purchase" && (
+                        <button
+                          type="button"
+                          className="row-revert"
+                          title="Undo purchase"
+                          aria-label={`Undo purchase of ${request.purpose}`}
+                          onClick={() => void undoPurchase(request)}
+                        >
+                          <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                      {(stage === "pending" || stage === "rejected" ||
+                        (stage === "purchased" && reversible[request.id] !== "purchase")) && (
+                        <span className="d-only text-[11px] text-(--text-muted)">
+                          {stage === "pending" ? "With Finance" : "—"}
+                        </span>
+                      )}
                     </td>
                   </tr>
                 )

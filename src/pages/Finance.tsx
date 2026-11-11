@@ -14,6 +14,8 @@ import ConfirmDialog from "../components/ui/ConfirmDialog"
 import RedirectBar from "../components/ui/RedirectBar"
 import { useToast } from "../components/ui/Toast"
 import { createTransaction, decideBudgetRequest } from "../lib/financeApi"
+import DepartmentAllocation from "../components/budget/DepartmentAllocation"
+import RequestTimeline from "../components/budget/RequestTimeline"
 
 const CATEGORIES = [
   "Sales",
@@ -235,8 +237,16 @@ export default function Finance() {
         />
       </div>
 
+      {financeLoading ? (
+        <p role="status" className="text-sm text-(--text-secondary)">
+          Loading department allocations...
+        </p>
+      ) : financeError ? null : (
+        <DepartmentAllocation className="section-rise section-1" />
+      )}
+
       {/* Transaction History */}
-      <GlassCard padding={false} className="section-rise section-1">
+      <GlassCard padding={false} className="section-rise section-2">
         <div className="card-section-header flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-[16px] font-semibold text-[var(--text)] leading-[22px]">
@@ -369,7 +379,7 @@ export default function Finance() {
       </GlassCard>
 
       {/* Budget Requests */}
-      <GlassCard padding={false} className="section-rise section-2">
+      <GlassCard padding={false} className="section-rise section-3">
         <div className="card-section-header flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-[16px] font-semibold text-[var(--text)] leading-[22px]">
@@ -466,6 +476,13 @@ export default function Finance() {
                     ) : (
                       <div className="flex items-center justify-end gap-1.5">
                         {STATUS_BADGE[r.status]}
+                        <RequestTimeline
+                          request={r}
+                          decidedDate={transactions.find(
+                            (transaction) => transaction.id === r.linkedTransactionId,
+                          )?.date}
+                          className="d-only"
+                        />
                       </div>
                     )}
                   </td>

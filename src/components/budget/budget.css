@@ -1,0 +1,492 @@
+/* Department budget, request pipeline, and campaign ROI widgets. */
+.insight-grid {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  align-items: stretch;
+  gap: var(--kpi-gap, 16px);
+}
+
+.insight-card {
+  display: flex;
+  height: 100%;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.insight-stack {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.insight-head,
+.insight-figure,
+.roi-flow-label {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.insight-figure {
+  align-items: flex-end;
+}
+
+.insight-chip {
+  flex: none;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0 8px;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.insight-label {
+  margin-bottom: 4px;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 16px;
+  text-transform: uppercase;
+}
+
+.insight-aside,
+.insight-foot {
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.insight-aside {
+  flex: none;
+  padding-bottom: 4px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.insight-foot {
+  margin-top: auto;
+}
+
+.budget-meter {
+  display: flex;
+  height: 8px;
+  min-width: 0;
+  gap: 2px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--sidebar-hover);
+}
+
+.budget-meter-lg {
+  height: 12px;
+}
+
+.budget-meter[data-over] {
+  outline: 1px solid var(--danger);
+  outline-offset: 2px;
+}
+
+.budget-meter-seg {
+  height: 100%;
+  min-width: 4px;
+  transition: width 300ms ease;
+}
+
+.budget-swatch {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 2px;
+}
+
+:is(.budget-meter-seg, .budget-swatch)[data-seg="spent"] {
+  background: var(--info);
+}
+
+:is(.budget-meter-seg, .budget-swatch)[data-seg="pending"] {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--warning) 0 4px,
+    color-mix(in srgb, var(--warning) 55%, transparent) 4px 8px
+  );
+}
+
+:is(.budget-meter-seg, .budget-swatch)[data-seg="remaining"] {
+  background: color-mix(in srgb, var(--success) 32%, transparent);
+}
+
+.budget-legend,
+.alloc-figures {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+}
+
+.budget-legend {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+:where(.budget-legend, .alloc-figures) dt {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+:where(.budget-legend, .alloc-figures) dd {
+  overflow: hidden;
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.alloc-figures dd[data-tone="success"],
+.alloc-pct[data-tone="success"] {
+  color: var(--success);
+}
+
+.alloc-figures dd[data-tone="danger"],
+.alloc-pct[data-tone="danger"] {
+  color: var(--danger);
+}
+
+.pipeline-steps {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pipeline-step {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--stage-color);
+  border-radius: 8px;
+  padding: 8px;
+  background: color-mix(in srgb, var(--stage-color) 6%, transparent);
+}
+
+.pipeline-step[data-stage="pending"] { --stage-color: var(--warning); }
+.pipeline-step[data-stage="approved"] { --stage-color: var(--info); }
+.pipeline-step[data-stage="purchased"] { --stage-color: var(--success); }
+
+.pipeline-step-label,
+.pipeline-step-amount {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pipeline-step-count {
+  color: var(--text);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 28px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pipeline-step-amount {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.req-track {
+  display: flex;
+  width: 100%;
+  min-width: 21.5rem;
+  max-width: 23rem;
+  align-items: flex-start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.req-step {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 4px;
+  --step-color: var(--border-strong);
+}
+
+.req-step:not(:last-child)::after {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  left: 24px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--border);
+  content: "";
+}
+
+.req-step[data-state="done"]:not(:last-child)::after { background: var(--success); }
+.req-step[data-state="done"] { --step-color: var(--success); }
+.req-step[data-state="waiting"] { --step-color: var(--warning); }
+.req-step[data-state="active"] { --step-color: var(--info); }
+.req-step[data-state="rejected"] { --step-color: var(--danger); }
+
+.req-dot {
+  display: flex;
+  width: 16px;
+  height: 16px;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--step-color);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--surface);
+}
+
+.req-step:is([data-state="done"], [data-state="rejected"]) .req-dot {
+  background: var(--step-color);
+}
+
+.req-step:is([data-state="waiting"], [data-state="active"]) .req-dot {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--step-color) 22%, transparent);
+  background: radial-gradient(circle, var(--step-color) 0 3px, var(--surface) 3.5px);
+}
+
+.req-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding-right: 8px;
+}
+
+.req-label {
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: left;
+  white-space: normal;
+}
+
+.req-step[data-state="upcoming"] .req-label {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.req-step[data-state="rejected"] .req-label { color: var(--danger); }
+
+.req-date {
+  min-height: 16px;
+  color: var(--text-muted);
+  font-size: 10px;
+  line-height: 16px;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.alloc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.alloc-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.alloc-body {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: 0 var(--card-inset) var(--card-inset);
+}
+
+.alloc-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alloc-row {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding-block: 16px;
+}
+
+.alloc-row + .alloc-row { border-top: 1px solid var(--divider); }
+
+.alloc-name {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.alloc-meta {
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.alloc-bar {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.alloc-bar .budget-meter { flex: 1 1 auto; }
+
+.alloc-pct {
+  width: 40px;
+  flex: none;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.alloc-figures { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+.alloc-total {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  border-top: 1px solid var(--divider);
+  padding-top: 16px;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.roi-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.roi-flow-label {
+  margin-bottom: 4px;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.roi-flow-value {
+  flex: none;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.roi-track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--sidebar-hover);
+}
+
+.roi-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transition: width 300ms ease;
+}
+
+.roi-track > [data-kind="spend"] { background: var(--purple); }
+.roi-track > [data-kind="deals"] { background: var(--success); }
+
+@media (min-width: 640px) {
+  .alloc-row {
+    grid-template-columns: 10rem minmax(0, 1fr);
+    align-items: center;
+    column-gap: 24px;
+  }
+  .alloc-name {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .alloc-figures { grid-column: 2; }
+}
+
+@media (min-width: 1280px) {
+  .alloc-row { grid-template-columns: 10rem minmax(0, 1fr) minmax(0, 22rem); }
+  .alloc-figures { grid-column: auto; }
+}
+
+@media (max-width: 400px) {
+  .alloc-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+:root[data-theme="light"] :is(.insight-card, .alloc-card, .req-track) {
+  --text: #111827;
+  --text-secondary: #4B5563;
+  --text-muted: #4B5563;
+  --bar-spent: #2563EB;
+  --bar-pending: #D97706;
+  --bar-remaining: #047857;
+  --bar-track: #F3F4F6;
+}
+
+:root[data-theme="light"] .pipeline-step {
+  border-color: #E5E7EB;
+  border-top-color: var(--stage-color);
+  background: #FFFFFF;
+}
+
+:root[data-theme="light"] .pipeline-step[data-stage="pending"] { --stage-color: var(--bar-pending); }
+:root[data-theme="light"] .pipeline-step[data-stage="approved"] { --stage-color: var(--bar-spent); }
+:root[data-theme="light"] .pipeline-step[data-stage="purchased"] { --stage-color: var(--bar-remaining); }
+
+:root[data-theme="light"] :is(.budget-meter, .roi-track) { background: var(--bar-track); }
+:root[data-theme="light"] :is(.budget-meter-seg, .budget-swatch)[data-seg="spent"] { background: var(--bar-spent); }
+:root[data-theme="light"] :is(.budget-meter-seg, .budget-swatch)[data-seg="pending"] { background: var(--bar-pending); }
+:root[data-theme="light"] :is(.budget-meter-seg, .budget-swatch)[data-seg="remaining"] { background: var(--bar-remaining); }
+:root[data-theme="light"] .roi-track > [data-kind="deals"] { background: var(--bar-remaining); }
+:root[data-theme="light"] :is(.req-date, .insight-foot, .alloc-total) { color: #6B7280; }
+
+@media (prefers-reduced-motion: reduce) {
+  .budget-meter-seg,
+  .roi-track > span { transition: none; }
+}

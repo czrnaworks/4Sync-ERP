@@ -141,6 +141,7 @@ CREATE TABLE budget_requests (
   amount          DECIMAL(12,2) NOT NULL,
   status          VARCHAR(20) NOT NULL DEFAULT 'pending',
   date_requested  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  purchased_date  DATE NULL,
   description     TEXT NULL,                               -- + app
   CONSTRAINT chk_budget_amount CHECK (amount > 0),
   CONSTRAINT chk_budget_status CHECK (status IN ('pending', 'approved', 'rejected')),
