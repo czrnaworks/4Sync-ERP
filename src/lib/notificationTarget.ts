@@ -40,9 +40,9 @@ function findByName<T>(items: T[], message: string, name: (item: T) => string) {
 function findBudgetRequest(requests: BudgetRequest[], message: string) {
   const byPurpose = findByName(requests, message, (r) => r.purpose)
   if (byPurpose) return byPurpose
-  // e.g. "Marketing budget request of $4,500 was approved by Finance"
+  // e.g. "Marketing budget request of ₱4,500 was approved by Finance"
   const amount = Number(
-    message.match(/\$([\d,]+(?:\.\d+)?)/)?.[1]?.replace(/,/g, ""),
+    message.match(/(?:₱|PHP\s*|\$)([\d,]+(?:\.\d+)?)/i)?.[1]?.replace(/,/g, ""),
   )
   const text = lower(message)
   return requests.find(

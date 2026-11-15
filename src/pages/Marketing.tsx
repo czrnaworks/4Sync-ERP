@@ -26,8 +26,8 @@ import {
 
 function formatMoney(n: number) {
   return (
-    "$" +
-    n.toLocaleString("en-US", {
+    "₱" +
+    n.toLocaleString("en-PH", {
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
     })
@@ -662,7 +662,7 @@ export default function Marketing() {
           )}
           <div className="grid grid-cols-2 gap-3">
             <Input
-              label="Budget ($)"
+              label="Budget (PHP)"
               type="number"
               value={campaignForm.budget}
               onChange={(e) =>
@@ -670,7 +670,7 @@ export default function Marketing() {
               }
             />
             <Input
-              label="Spent ($)"
+              label="Spent (PHP)"
               type="number"
               value={campaignForm.spent}
               onChange={(e) =>
@@ -740,7 +740,7 @@ export default function Marketing() {
             </>
           )}
           <Input
-            label="Deal Value ($)"
+            label="Deal Value (PHP)"
             type="number"
             min="1"
             error={formError}
@@ -841,7 +841,7 @@ export default function Marketing() {
             ]}
           />
           <Input
-            label="Amount ($)"
+            label="Amount (PHP)"
             type="number"
             min="0"
             error={formError}

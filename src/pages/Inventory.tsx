@@ -51,8 +51,8 @@ const STAGE_BADGE: Record<RequestStage, React.ReactNode> = {
 
 function formatMoney(n: number) {
   return (
-    "$" +
-    n.toLocaleString("en-US", {
+    "₱" +
+    n.toLocaleString("en-PH", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     })
@@ -455,7 +455,7 @@ export default function Inventory() {
         <StatCard
           tone="positive"
           label="Total Stock Value"
-          value={"$" + (totalValue / 1000).toFixed(1) + "k"}
+          value={"₱" + (totalValue / 1000).toFixed(1) + "k"}
           sub="Active warehouse stock"
           className="rise rise-2"
         />
@@ -876,7 +876,7 @@ export default function Inventory() {
               }
             />
             <Input
-              label="Cost/Unit ($)"
+              label="Cost/Unit (PHP)"
               type="number"
               min="0"
               step="0.01"
@@ -971,7 +971,7 @@ export default function Inventory() {
             for approval.
           </InlineMessage>
           <Input
-            label="Request Amount ($)"
+            label="Request Amount (PHP)"
             type="number"
             min="0"
             step="100"

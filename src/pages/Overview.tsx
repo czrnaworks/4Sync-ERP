@@ -19,9 +19,9 @@ import useRecordNavigation from "../hooks/useRecordNavigation"
 import type { NotificationTarget } from "../lib/notificationTarget"
 
 function fmt(n: number) {
-  if (n >= 1000000) return "$" + (n / 1000000).toFixed(1) + "M"
-  if (n >= 1000) return "$" + (n / 1000).toFixed(1) + "k"
-  return "$" + n.toFixed(0)
+  if (n >= 1000000) return "₱" + (n / 1000000).toFixed(1) + "M"
+  if (n >= 1000) return "₱" + (n / 1000).toFixed(1) + "k"
+  return "₱" + n.toFixed(0)
 }
 
 const MONTH_NAMES = [
@@ -506,7 +506,7 @@ export default function Overview() {
                     tick={AXIS_TICK}
                     axisLine={false}
                     tickLine={false}
-                    tickFormatter={(v) => `$${Math.round(v / 1000)}k`}
+                    tickFormatter={(v) => `₱${Math.round(v / 1000)}k`}
                     tickCount={4}
                     width={44}
                   />

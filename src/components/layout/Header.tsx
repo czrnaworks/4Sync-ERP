@@ -172,9 +172,9 @@ const CATEGORY_COLOR: Record<SearchResult["category"], string> = {
 }
 
 function fmtMoney(n: number) {
-  if (n >= 1000000) return "$" + (n / 1000000).toFixed(1) + "M"
-  if (n >= 1000) return "$" + (n / 1000).toFixed(0) + "k"
-  return "$" + n
+  if (n >= 1000000) return "₱" + (n / 1000000).toFixed(1) + "M"
+  if (n >= 1000) return "₱" + (n / 1000).toFixed(0) + "k"
+  return "₱" + n
 }
 
 export default function Header({ onSignOut }: { onSignOut: () => void }) {

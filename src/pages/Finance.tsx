@@ -30,8 +30,8 @@ const CATEGORIES = [
 
 function formatMoney(n: number) {
   return (
-    "$" +
-    n.toLocaleString("en-US", {
+    "₱" +
+    n.toLocaleString("en-PH", {
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
     })
@@ -541,7 +541,7 @@ export default function Finance() {
             ]}
           />
           <Input
-            label="Amount ($)"
+            label="Amount (PHP)"
             type="number"
             min="0"
             step="0.01"

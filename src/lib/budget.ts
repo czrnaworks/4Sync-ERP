@@ -158,5 +158,5 @@ export function getCampaignRoi(campaigns: Campaign[], leads: Lead[]): CampaignRo
 }
 
 export function formatBudgetMoney(n: number) {
-  return "$" + Math.round(n).toLocaleString("en-US")
+  return "₱" + Math.round(n).toLocaleString("en-PH")
 }

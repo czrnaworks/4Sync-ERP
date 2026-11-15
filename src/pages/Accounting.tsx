@@ -21,8 +21,8 @@ import RedirectBar from "../components/ui/RedirectBar"
 
 function formatMoney(n: number) {
   return (
-    "$" +
-    n.toLocaleString("en-US", {
+    "₱" +
+    n.toLocaleString("en-PH", {
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
     })
@@ -373,7 +373,7 @@ export default function Accounting() {
                 }}
                 axisLine={false}
                 tickLine={false}
-                tickFormatter={(v) => `$${Math.round(v / 1000)}k`}
+                tickFormatter={(v) => `₱${Math.round(v / 1000)}k`}
                 tickCount={4}
                 width={44}
               />
